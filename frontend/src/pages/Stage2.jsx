@@ -1,430 +1,10 @@
-<!DOCTYPE html>
-<html lang="en">
+import React, { useEffect } from 'react';
+import './Stage2.css';
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SmartFlow — Highway Simulation (Stage 2)</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-            background: #0f1117;
-            color: #e0e0e0;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
-
-        /* ── Navbar ─────────────────────────────────── */
-        .navbar {
-            width: 100%;
-            background: #1a1d25;
-            border-bottom: 2px solid #2a2d35;
-            display: flex;
-            align-items: center;
-            padding: 0 24px;
-            height: 56px;
-            gap: 0;
-        }
-
-        .nav-brand {
-            font-size: 1.2rem;
-            font-weight: 700;
-            color: #4ade80;
-            margin-right: 32px;
-            letter-spacing: 1px;
-        }
-
-        .nav-link {
-            padding: 16px 20px;
-            color: #888;
-            text-decoration: none;
-            font-size: 0.9rem;
-            font-weight: 500;
-            border-bottom: 3px solid transparent;
-            transition: all 0.2s;
-        }
-
-        .nav-link:hover {
-            color: #ccc;
-            background: #ffffff08;
-        }
-
-        .nav-link.active {
-            color: #4ade80;
-            border-bottom-color: #4ade80;
-        }
-
-        .subtitle {
-            color: #888;
-            font-size: 0.85rem;
-            margin: 12px 0 10px;
-        }
-
-        .main-layout {
-            display: flex;
-            gap: 16px;
-            align-items: flex-start;
-            flex-wrap: wrap;
-            justify-content: center;
-            padding: 0 10px;
-        }
-
-        /* Canvas */
-        canvas {
-            border: 2px solid #2a2d35;
-            border-radius: 10px;
-            background: #1a1d25;
-        }
-
-        /* Panels */
-        .panel {
-            background: #1a1d25;
-            border: 1px solid #2a2d35;
-            border-radius: 10px;
-            padding: 16px;
-            min-width: 240px;
-            max-width: 260px;
-        }
-
-        .panel h3 {
-            color: #4ade80;
-            font-size: 0.9rem;
-            margin-bottom: 10px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        /* Controls */
-        .control-group {
-            margin-bottom: 12px;
-        }
-
-        .control-group label {
-            display: block;
-            font-size: 0.8rem;
-            color: #aaa;
-            margin-bottom: 4px;
-        }
-
-        .control-group input[type=range] {
-            width: 100%;
-            accent-color: #4ade80;
-        }
-
-        .control-group .value {
-            font-size: 0.8rem;
-            color: #4ade80;
-            float: right;
-        }
-
-        .btn {
-            padding: 7px 16px;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 0.83rem;
-            font-weight: 600;
-            margin: 2px;
-            transition: all 0.2s;
-        }
-
-        .btn-start {
-            background: #22c55e;
-            color: #000;
-        }
-
-        .btn-start:hover {
-            background: #16a34a;
-        }
-
-        .btn-pause {
-            background: #eab308;
-            color: #000;
-        }
-
-        .btn-pause:hover {
-            background: #ca8a04;
-        }
-
-        .btn-stop {
-            background: #ef4444;
-            color: #fff;
-        }
-
-        .btn-stop:hover {
-            background: #dc2626;
-        }
-
-        .buttons-row {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 4px;
-            margin-bottom: 8px;
-        }
-
-        /* Stats */
-        .stat-row {
-            display: flex;
-            justify-content: space-between;
-            padding: 4px 0;
-            border-bottom: 1px solid #2a2d35;
-            font-size: 0.82rem;
-        }
-
-        .stat-row .stat-label {
-            color: #aaa;
-        }
-
-        .stat-row .stat-value {
-            color: #fff;
-            font-weight: 600;
-        }
-
-        .stat-row .stat-value.highway {
-            color: #60a5fa;
-        }
-
-        .stat-row .stat-value.service {
-            color: #f59e0b;
-        }
-
-        /* Signal boxes */
-        .crossing-signals {
-            margin-top: 8px;
-            margin-bottom: 12px;
-        }
-
-        .crossing-label {
-            font-size: 0.75rem;
-            color: #666;
-            margin-bottom: 4px;
-            text-transform: uppercase;
-        }
-
-        .signals-row {
-            display: flex;
-            gap: 6px;
-            margin-bottom: 6px;
-        }
-
-        .signal-chip {
-            background: #0f1117;
-            border-radius: 5px;
-            padding: 4px 8px;
-            text-align: center;
-            font-size: 0.72rem;
-            flex: 1;
-        }
-
-        .signal-chip .dir {
-            color: #777;
-            font-size: 0.65rem;
-            text-transform: uppercase;
-        }
-
-        .signal-chip .mini-light {
-            width: 14px;
-            height: 14px;
-            border-radius: 50%;
-            margin: 2px auto;
-            border: 1.5px solid #333;
-        }
-
-        .mini-light.red {
-            background: #ef4444;
-            box-shadow: 0 0 6px #ef4444;
-        }
-
-        .mini-light.yellow {
-            background: #eab308;
-            box-shadow: 0 0 6px #eab308;
-        }
-
-        .mini-light.green {
-            background: #22c55e;
-            box-shadow: 0 0 6px #22c55e;
-        }
-
-        .mini-light.off {
-            background: #333;
-        }
-
-        .signal-chip .timer {
-            color: #fff;
-            font-weight: 600;
-            font-size: 0.78rem;
-        }
-
-        /* Log */
-        .log-area {
-            background: #0f1117;
-            border-radius: 6px;
-            padding: 6px;
-            height: 70px;
-            overflow-y: auto;
-            font-family: monospace;
-            font-size: 0.68rem;
-            color: #888;
-            margin-top: 8px;
-        }
-
-        /* Legend */
-        .legend {
-            display: flex;
-            gap: 16px;
-            margin: 8px 0;
-            font-size: 0.78rem;
-        }
-
-        .legend-item {
-            display: flex;
-            align-items: center;
-            gap: 5px;
-        }
-
-        .legend-color {
-            width: 14px;
-            height: 10px;
-            border-radius: 2px;
-        }
-    </style>
-</head>
-
-<body>
-    <!-- Navbar -->
-    <nav class="navbar">
-        <div class="nav-brand">
-            <div class="dot"
-                style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#D4AF37;box-shadow:0 0 10px #D4AF37;margin-right:8px;">
-            </div>
-            SmartFlow
-        </div>
-        <div class="nav-links" style="display:flex;gap:32px;">
-            <a href="/" class="nav-link">Home</a>
-            <a href="/stage1" class="nav-link">Solution Stage 1</a>
-            <a href="/stage2" class="nav-link active">Solution Stage 2</a>
-        </div>
-    </nav>
-
-    <p class="subtitle">Highway + Service Roads — Priority-Based Smart Signals</p>
-
-    <!-- Legend -->
-    <div class="legend">
-        <div class="legend-item">
-            <div class="legend-color" style="background:#22c55e55;border:1px solid #22c55e;"></div>
-            <span>Green (Go)</span>
-        </div>
-        <div class="legend-item">
-            <div class="legend-color" style="background:#ef444455;border:1px solid #ef4444;"></div>
-            <span>Red (Stop)</span>
-        </div>
-        <div class="legend-item">
-            <div class="legend-color" style="background:#60a5fa;border-radius:50%;width:10px;height:10px;"></div>
-            <span>Highway</span>
-        </div>
-        <div class="legend-item">
-            <div class="legend-color" style="background:#f59e0b;border-radius:50%;width:10px;height:10px;"></div>
-            <span>Service</span>
-        </div>
-    </div>
-
-    <div class="main-layout">
-        <!-- Left Panel: Controls -->
-        <div class="panel">
-            <h3>Controls</h3>
-            <div class="buttons-row">
-                <button class="btn btn-start" onclick="startSim()">▶ Start</button>
-                <button class="btn btn-pause" onclick="pauseSim()">⏸ Pause</button>
-                <button class="btn btn-stop" onclick="stopSim()">⏹ Stop</button>
-            </div>
-
-            <div class="control-group">
-                <label>Simulation Speed <span class="value" id="speed-val">1.0x</span></label>
-                <input type="range" min="0.5" max="5" step="0.5" value="1" id="speed-slider"
-                    oninput="setSpeed(this.value)">
-            </div>
-
-            <div class="control-group">
-                <label>Spawn Rate <span class="value" id="spawn-val">0.40</span></label>
-                <input type="range" min="0.05" max="1.0" step="0.05" value="0.4" id="spawn-slider"
-                    oninput="setSpawnRate(this.value)">
-            </div>
-
-            <h3>Crossing Signals</h3>
-            <div id="signals-container"></div>
-
-            <div class="log-area" id="log"></div>
-        </div>
-
-        <!-- Canvas -->
-        <canvas id="sim-canvas" width="1100" height="500"></canvas>
-
-        <!-- Right Panel: Stats -->
-        <div class="panel">
-            <h3>Live Statistics</h3>
-            <div class="stat-row">
-                <span class="stat-label">Tick</span>
-                <span class="stat-value" id="stat-tick">0</span>
-            </div>
-            <div class="stat-row">
-                <span class="stat-label">Active Vehicles</span>
-                <span class="stat-value" id="stat-active">0</span>
-            </div>
-            <div class="stat-row">
-                <span class="stat-label">Total Spawned</span>
-                <span class="stat-value" id="stat-spawned">0</span>
-            </div>
-            <div class="stat-row">
-                <span class="stat-label">Total Passed</span>
-                <span class="stat-value" id="stat-passed">0</span>
-            </div>
-            <div class="stat-row">
-                <span class="stat-label">Avg Wait Time</span>
-                <span class="stat-value" id="stat-wait">0.0s</span>
-            </div>
-
-            <h3 style="margin-top: 12px;">Highway Stats</h3>
-            <div class="stat-row">
-                <span class="stat-label">🛣️ Spawned</span>
-                <span class="stat-value highway" id="stat-hwy-spawned">0</span>
-            </div>
-            <div class="stat-row">
-                <span class="stat-label">🛣️ Passed</span>
-                <span class="stat-value highway" id="stat-hwy-passed">0</span>
-            </div>
-            <div class="stat-row">
-                <span class="stat-label">🛣️ Avg Wait</span>
-                <span class="stat-value highway" id="stat-hwy-wait">0.0s</span>
-            </div>
-
-            <h3 style="margin-top: 12px;">Service Road Stats</h3>
-            <div class="stat-row">
-                <span class="stat-label">🔀 Spawned</span>
-                <span class="stat-value service" id="stat-svc-spawned">0</span>
-            </div>
-            <div class="stat-row">
-                <span class="stat-label">🔀 Passed</span>
-                <span class="stat-value service" id="stat-svc-passed">0</span>
-            </div>
-            <div class="stat-row">
-                <span class="stat-label">🔀 Avg Wait</span>
-                <span class="stat-value service" id="stat-svc-wait">0.0s</span>
-            </div>
-
-            <h3 style="margin-top: 12px;">Queue Lengths</h3>
-            <div id="queue-container"></div>
-        </div>
-    </div>
-
-    <script>
+export default function Stage2() {
+  useEffect(() => {
+    // Logic from script tag
+    
         // ── Config ──────────────────────────────────────────────
         const API_BASE = 'http://localhost:8000';
         const WS_URL = 'ws://localhost:8000/ws/simulation/stage2';
@@ -945,7 +525,149 @@
         // ── Initial draw ────────────────────────────────────────
         drawFrame(null);
         log('Ready. Click Start to begin highway simulation.');
-    </script>
-</body>
+    
+    
+    // Auto-attach to window for inline handlers
+    // You may need to manually fix this part later
+  }, []);
 
-</html>
+  return (
+    <>
+      
+
+
+
+
+
+    {/* Navbar */}
+    <nav className="navbar">
+        <div className="nav-brand">
+            <div className="dot"
+                style={{ display: 'inline-block', width: '12px', height: '12px', borderRadius: '50%', background: '#D4AF37', boxShadow: '0 0 10px #D4AF37', marginRight: '8px' }}>
+            </div>
+            SmartFlow
+        </div>
+        <div className="nav-links" style={{ display: 'flex', gap: '32px' }}>
+            <a href="/" className="nav-link">Home</a>
+            <a href="/stage1" className="nav-link">Solution Stage 1</a>
+            <a href="/stage2" className="nav-link active">Solution Stage 2</a>
+        </div>
+    </nav>
+
+    <p className="subtitle">Highway + Service Roads — Priority-Based Smart Signals</p>
+
+    {/* Legend */}
+    <div className="legend">
+        <div className="legend-item">
+            <div className="legend-color" style={{ background: '#22c55e55', border: '1px solid #22c55e' }}></div>
+            <span>Green (Go)</span>
+        </div>
+        <div className="legend-item">
+            <div className="legend-color" style={{ background: '#ef444455', border: '1px solid #ef4444' }}></div>
+            <span>Red (Stop)</span>
+        </div>
+        <div className="legend-item">
+            <div className="legend-color" style={{ background: '#60a5fa', borderRadius: '50%', width: '10px', height: '10px' }}></div>
+            <span>Highway</span>
+        </div>
+        <div className="legend-item">
+            <div className="legend-color" style={{ background: '#f59e0b', borderRadius: '50%', width: '10px', height: '10px' }}></div>
+            <span>Service</span>
+        </div>
+    </div>
+
+    <div className="main-layout">
+        {/* Left Panel: Controls */}
+        <div className="panel">
+            <h3>Controls</h3>
+            <div className="buttons-row">
+                <button className="btn btn-start" onClick={() => { window.startSim(); if (typeof startSim() !== "undefined") startSim()(); else { try { eval("startSim()"); } catch(e){} } }}>▶ Start</button>
+                <button className="btn btn-pause" onClick={() => { window.pauseSim(); if (typeof pauseSim() !== "undefined") pauseSim()(); else { try { eval("pauseSim()"); } catch(e){} } }}>⏸ Pause</button>
+                <button className="btn btn-stop" onClick={() => { window.stopSim(); if (typeof stopSim() !== "undefined") stopSim()(); else { try { eval("stopSim()"); } catch(e){} } }}>⏹ Stop</button>
+            </div>
+
+            <div className="control-group">
+                <label>Simulation Speed <span className="value" id="speed-val">1.0x</span></label>
+                <input type="range" min="0.5" max="5" step="0.5" value="1" id="speed-slider"
+                    onInput={(e) => { window.event = e; try { eval(`setSpeed(this.value)`.replace(/this\.value/g, e.target.value)); } catch(e){} }} />
+            </div>
+
+            <div className="control-group">
+                <label>Spawn Rate <span className="value" id="spawn-val">0.40</span></label>
+                <input type="range" min="0.05" max="1.0" step="0.05" value="0.4" id="spawn-slider"
+                    onInput={(e) => { window.event = e; try { eval(`setSpawnRate(this.value)`.replace(/this\.value/g, e.target.value)); } catch(e){} }} />
+            </div>
+
+            <h3>Crossing Signals</h3>
+            <div id="signals-container"></div>
+
+            <div className="log-area" id="log"></div>
+        </div>
+
+        {/* Canvas */}
+        <canvas id="sim-canvas" width="1100" height="500"></canvas>
+
+        {/* Right Panel: Stats */}
+        <div className="panel">
+            <h3>Live Statistics</h3>
+            <div className="stat-row">
+                <span className="stat-label">Tick</span>
+                <span className="stat-value" id="stat-tick">0</span>
+            </div>
+            <div className="stat-row">
+                <span className="stat-label">Active Vehicles</span>
+                <span className="stat-value" id="stat-active">0</span>
+            </div>
+            <div className="stat-row">
+                <span className="stat-label">Total Spawned</span>
+                <span className="stat-value" id="stat-spawned">0</span>
+            </div>
+            <div className="stat-row">
+                <span className="stat-label">Total Passed</span>
+                <span className="stat-value" id="stat-passed">0</span>
+            </div>
+            <div className="stat-row">
+                <span className="stat-label">Avg Wait Time</span>
+                <span className="stat-value" id="stat-wait">0.0s</span>
+            </div>
+
+            <h3 style={{ marginTop: '12px' }}>Highway Stats</h3>
+            <div className="stat-row">
+                <span className="stat-label">🛣️ Spawned</span>
+                <span className="stat-value highway" id="stat-hwy-spawned">0</span>
+            </div>
+            <div className="stat-row">
+                <span className="stat-label">🛣️ Passed</span>
+                <span className="stat-value highway" id="stat-hwy-passed">0</span>
+            </div>
+            <div className="stat-row">
+                <span className="stat-label">🛣️ Avg Wait</span>
+                <span className="stat-value highway" id="stat-hwy-wait">0.0s</span>
+            </div>
+
+            <h3 style={{ marginTop: '12px' }}>Service Road Stats</h3>
+            <div className="stat-row">
+                <span className="stat-label">🔀 Spawned</span>
+                <span className="stat-value service" id="stat-svc-spawned">0</span>
+            </div>
+            <div className="stat-row">
+                <span className="stat-label">🔀 Passed</span>
+                <span className="stat-value service" id="stat-svc-passed">0</span>
+            </div>
+            <div className="stat-row">
+                <span className="stat-label">🔀 Avg Wait</span>
+                <span className="stat-value service" id="stat-svc-wait">0.0s</span>
+            </div>
+
+            <h3 style={{ marginTop: '12px' }}>Queue Lengths</h3>
+            <div id="queue-container"></div>
+        </div>
+    </div>
+
+    
+
+
+
+    </>
+  );
+}

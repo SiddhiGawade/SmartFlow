@@ -1,453 +1,10 @@
-<!DOCTYPE html>
-<html lang="en">
+import React, { useEffect } from 'react';
+import './Stage1.css';
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SmartFlow — Traffic Simulation (Stage 1)</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-            background: #0f1117;
-            color: #e0e0e0;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
-
-        h1 {
-            margin: 20px 0 5px;
-            font-size: 1.6rem;
-            color: #4ade80;
-            letter-spacing: 1px;
-        }
-
-        .subtitle {
-            color: #888;
-            font-size: 0.85rem;
-            margin-bottom: 15px;
-        }
-
-        .main-layout {
-            display: flex;
-            gap: 20px;
-            align-items: flex-start;
-            flex-wrap: wrap;
-            justify-content: center;
-        }
-
-        /* Canvas */
-        canvas {
-            border: 2px solid #2a2d35;
-            border-radius: 10px;
-            background: #1a1d25;
-        }
-
-        /* Panels */
-        .panel {
-            background: #1a1d25;
-            border: 1px solid #2a2d35;
-            border-radius: 10px;
-            padding: 18px;
-            min-width: 260px;
-        }
-
-        .panel h3 {
-            color: #4ade80;
-            font-size: 0.95rem;
-            margin-bottom: 12px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        /* Controls */
-        .control-group {
-            margin-bottom: 14px;
-        }
-
-        .control-group label {
-            display: block;
-            font-size: 0.8rem;
-            color: #aaa;
-            margin-bottom: 4px;
-        }
-
-        .control-group input[type=range] {
-            width: 100%;
-            accent-color: #4ade80;
-        }
-
-        .control-group .value {
-            font-size: 0.8rem;
-            color: #4ade80;
-            float: right;
-        }
-
-        .btn {
-            padding: 8px 18px;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 0.85rem;
-            font-weight: 600;
-            margin: 3px;
-            transition: all 0.2s;
-        }
-
-        .btn-start {
-            background: #22c55e;
-            color: #000;
-        }
-
-        .btn-start:hover {
-            background: #16a34a;
-        }
-
-        .btn-pause {
-            background: #eab308;
-            color: #000;
-        }
-
-        .btn-pause:hover {
-            background: #ca8a04;
-        }
-
-        .btn-stop {
-            background: #ef4444;
-            color: #fff;
-        }
-
-        .btn-stop:hover {
-            background: #dc2626;
-        }
-
-        .btn-mode {
-            background: #2a2d35;
-            color: #e0e0e0;
-            border: 1px solid #3a3d45;
-            padding: 6px 14px;
-        }
-
-        .btn-mode.active {
-            background: #4ade80;
-            color: #000;
-            border-color: #4ade80;
-        }
-
-        .buttons-row {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 4px;
-            margin-bottom: 10px;
-        }
-
-        /* Stats */
-        .stat-row {
-            display: flex;
-            justify-content: space-between;
-            padding: 5px 0;
-            border-bottom: 1px solid #2a2d35;
-            font-size: 0.85rem;
-        }
-
-        .stat-row .stat-label {
-            color: #aaa;
-        }
-
-        .stat-row .stat-value {
-            color: #fff;
-            font-weight: 600;
-        }
-
-        /* Signal lights display */
-        .signals-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-            margin-top: 10px;
-        }
-
-        .signal-box {
-            background: #0f1117;
-            border-radius: 6px;
-            padding: 8px;
-            text-align: center;
-            font-size: 0.8rem;
-        }
-
-        .signal-box .dir {
-            color: #aaa;
-            font-size: 0.7rem;
-            text-transform: uppercase;
-        }
-
-        .signal-box .light {
-            width: 22px;
-            height: 22px;
-            border-radius: 50%;
-            margin: 4px auto;
-            border: 2px solid #333;
-        }
-
-        .light.red {
-            background: #ef4444;
-            box-shadow: 0 0 8px #ef4444;
-        }
-
-        .light.yellow {
-            background: #eab308;
-            box-shadow: 0 0 8px #eab308;
-        }
-
-        .light.green {
-            background: #22c55e;
-            box-shadow: 0 0 8px #22c55e;
-        }
-
-        .light.off {
-            background: #333;
-        }
-
-        .signal-box .timer {
-            color: #fff;
-            font-weight: 600;
-            font-size: 0.85rem;
-        }
-
-        /* Log */
-        .log-area {
-            background: #0f1117;
-            border-radius: 6px;
-            padding: 8px;
-            height: 80px;
-            overflow-y: auto;
-            font-family: monospace;
-            font-size: 0.7rem;
-            color: #888;
-            margin-top: 8px;
-        }
-
-        .status-indicator {
-            display: inline-block;
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            margin-right: 6px;
-        }
-
-        .status-indicator.connected {
-            background: #22c55e;
-        }
-
-        .status-indicator.disconnected {
-            background: #ef4444;
-        }
-
-        /* ── Navbar ─────────────────────────────────── */
-        .navbar {
-            width: 100%;
-            background: #1a1d25;
-            border-bottom: 2px solid #2a2d35;
-            display: flex;
-            align-items: center;
-            padding: 0 24px;
-            height: 56px;
-            gap: 0;
-        }
-
-        .nav-brand {
-            font-size: 1.2rem;
-            font-weight: 700;
-            color: #4ade80;
-            margin-right: 32px;
-            letter-spacing: 1px;
-        }
-
-        .nav-link {
-            padding: 16px 20px;
-            color: #888;
-            text-decoration: none;
-            font-size: 0.9rem;
-            font-weight: 500;
-            border-bottom: 3px solid transparent;
-            transition: all 0.2s;
-        }
-
-        .nav-link:hover {
-            color: #ccc;
-            background: #ffffff08;
-        }
-
-        .nav-link.active {
-            color: #4ade80;
-            border-bottom-color: #4ade80;
-        }
-    </style>
-</head>
-
-<body>
-    <!-- Navbar -->
-    <nav class="navbar">
-        <div class="nav-brand">
-            <div class="dot"
-                style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#D4AF37;box-shadow:0 0 10px #D4AF37;margin-right:8px;">
-            </div>
-            SmartFlow
-        </div>
-        <div class="nav-links" style="display:flex;gap:32px;">
-            <a href="/" class="nav-link">Home</a>
-            <a href="/stage1" class="nav-link active">Solution Stage 1</a>
-            <a href="/stage2" class="nav-link">Solution Stage 2</a>
-        </div>
-    </nav>
-
-    <h1>🚦 SmartFlow</h1>
-    <p class="subtitle">Smart Traffic Management Simulator — Stage 1</p>
-
-    <div class="main-layout">
-        <!-- Left Panel: Controls -->
-        <div class="panel">
-            <h3>Controls</h3>
-            <div class="buttons-row">
-                <button class="btn btn-start" onclick="startSim()">▶ Start</button>
-                <button class="btn btn-pause" onclick="pauseSim()">⏸ Pause</button>
-                <button class="btn btn-stop" onclick="stopSim()">⏹ Stop</button>
-            </div>
-
-            <h3>AI Mode</h3>
-            <div class="buttons-row">
-                <button class="btn btn-mode active" id="btn-ai" onclick="setMode('rule_based')">🧠 Smart AI</button>
-                <button class="btn btn-mode" id="btn-fixed" onclick="setMode('fixed')">⏱ Fixed Timer</button>
-            </div>
-
-            <div class="control-group">
-                <label>Simulation Speed <span class="value" id="speed-val">1.0x</span></label>
-                <input type="range" min="0.5" max="5" step="0.5" value="1" id="speed-slider"
-                    oninput="setSpeed(this.value)">
-            </div>
-
-            <div class="control-group">
-                <label>Spawn Rate <span class="value" id="spawn-val">0.30</span></label>
-                <input type="range" min="0.05" max="1.0" step="0.05" value="0.3" id="spawn-slider"
-                    oninput="setSpawnRate(this.value)">
-            </div>
-
-            <h3>Signals</h3>
-            <div class="signals-grid">
-                <div class="signal-box" id="sig-north">
-                    <div class="dir">North ↓</div>
-                    <div class="light off" id="light-north"></div>
-                    <div class="timer" id="timer-north">--</div>
-                </div>
-                <div class="signal-box" id="sig-south">
-                    <div class="dir">South ↑</div>
-                    <div class="light off" id="light-south"></div>
-                    <div class="timer" id="timer-south">--</div>
-                </div>
-                <div class="signal-box" id="sig-east">
-                    <div class="dir">East ←</div>
-                    <div class="light off" id="light-east"></div>
-                    <div class="timer" id="timer-east">--</div>
-                </div>
-                <div class="signal-box" id="sig-west">
-                    <div class="dir">West →</div>
-                    <div class="light off" id="light-west"></div>
-                    <div class="timer" id="timer-west">--</div>
-                </div>
-            </div>
-
-            <div class="log-area" id="log"></div>
-        </div>
-
-        <!-- Canvas -->
-        <canvas id="sim-canvas" width="600" height="600"></canvas>
-
-        <!-- Right Panel: Stats -->
-        <div class="panel">
-            <h3>Live Statistics</h3>
-            <div class="stat-row">
-                <span class="stat-label">Tick</span>
-                <span class="stat-value" id="stat-tick">0</span>
-            </div>
-            <div class="stat-row">
-                <span class="stat-label">Active Vehicles</span>
-                <span class="stat-value" id="stat-active">0</span>
-            </div>
-            <div class="stat-row">
-                <span class="stat-label">Total Spawned</span>
-                <span class="stat-value" id="stat-spawned">0</span>
-            </div>
-            <div class="stat-row">
-                <span class="stat-label">Total Passed</span>
-                <span class="stat-value" id="stat-passed">0</span>
-            </div>
-            <div class="stat-row">
-                <span class="stat-label">Avg Wait Time</span>
-                <span class="stat-value" id="stat-wait">0.0s</span>
-            </div>
-
-            <h3 style="margin-top: 14px;">Per Direction</h3>
-            <div class="stat-row">
-                <span class="stat-label">↓ North — passed</span>
-                <span class="stat-value" id="stat-north-passed">0</span>
-            </div>
-            <div class="stat-row">
-                <span class="stat-label">↓ North — avg wait</span>
-                <span class="stat-value" id="stat-north-wait">0.0s</span>
-            </div>
-            <div class="stat-row">
-                <span class="stat-label">↑ South — passed</span>
-                <span class="stat-value" id="stat-south-passed">0</span>
-            </div>
-            <div class="stat-row">
-                <span class="stat-label">↑ South — avg wait</span>
-                <span class="stat-value" id="stat-south-wait">0.0s</span>
-            </div>
-            <div class="stat-row">
-                <span class="stat-label">← East — passed</span>
-                <span class="stat-value" id="stat-east-passed">0</span>
-            </div>
-            <div class="stat-row">
-                <span class="stat-label">← East — avg wait</span>
-                <span class="stat-value" id="stat-east-wait">0.0s</span>
-            </div>
-            <div class="stat-row">
-                <span class="stat-label">→ West — passed</span>
-                <span class="stat-value" id="stat-west-passed">0</span>
-            </div>
-            <div class="stat-row">
-                <span class="stat-label">→ West — avg wait</span>
-                <span class="stat-value" id="stat-west-wait">0.0s</span>
-            </div>
-
-            <h3 style="margin-top: 14px;">Queue Lengths</h3>
-            <div class="stat-row">
-                <span class="stat-label">North</span>
-                <span class="stat-value" id="q-north">0</span>
-            </div>
-            <div class="stat-row">
-                <span class="stat-label">South</span>
-                <span class="stat-value" id="q-south">0</span>
-            </div>
-            <div class="stat-row">
-                <span class="stat-label">East</span>
-                <span class="stat-value" id="q-east">0</span>
-            </div>
-            <div class="stat-row">
-                <span class="stat-label">West</span>
-                <span class="stat-value" id="q-west">0</span>
-            </div>
-        </div>
-    </div>
-
-    <script>
+export default function Stage1() {
+  useEffect(() => {
+    // Logic from script tag
+    
         // ── Config ──────────────────────────────────────────────
         const API_BASE = 'http://localhost:8000';
         const WS_URL = 'ws://localhost:8000/ws/simulation';
@@ -822,7 +379,178 @@
         // ── Initial draw ────────────────────────────────────────
         drawFrame(null);
         log('Ready. Click Start to begin simulation.');
-    </script>
-</body>
+    
+    
+    // Auto-attach to window for inline handlers
+    // You may need to manually fix this part later
+  }, []);
 
-</html>
+  return (
+    <>
+      
+
+
+
+
+
+    {/* Navbar */}
+    <nav className="navbar">
+        <div className="nav-brand">
+            <div className="dot"
+                style={{ display: 'inline-block', width: '12px', height: '12px', borderRadius: '50%', background: '#D4AF37', boxShadow: '0 0 10px #D4AF37', marginRight: '8px' }}>
+            </div>
+            SmartFlow
+        </div>
+        <div className="nav-links" style={{ display: 'flex', gap: '32px' }}>
+            <a href="/" className="nav-link">Home</a>
+            <a href="/stage1" className="nav-link active">Solution Stage 1</a>
+            <a href="/stage2" className="nav-link">Solution Stage 2</a>
+        </div>
+    </nav>
+
+    <h1>🚦 SmartFlow</h1>
+    <p className="subtitle">Smart Traffic Management Simulator — Stage 1</p>
+
+    <div className="main-layout">
+        {/* Left Panel: Controls */}
+        <div className="panel">
+            <h3>Controls</h3>
+            <div className="buttons-row">
+                <button className="btn btn-start" onClick={() => { window.startSim(); if (typeof startSim() !== "undefined") startSim()(); else { try { eval("startSim()"); } catch(e){} } }}>▶ Start</button>
+                <button className="btn btn-pause" onClick={() => { window.pauseSim(); if (typeof pauseSim() !== "undefined") pauseSim()(); else { try { eval("pauseSim()"); } catch(e){} } }}>⏸ Pause</button>
+                <button className="btn btn-stop" onClick={() => { window.stopSim(); if (typeof stopSim() !== "undefined") stopSim()(); else { try { eval("stopSim()"); } catch(e){} } }}>⏹ Stop</button>
+            </div>
+
+            <h3>AI Mode</h3>
+            <div className="buttons-row">
+                <button className="btn btn-mode active" id="btn-ai" onClick={() => { window.setMode('rule_based'); if (typeof setMode('rule_based') !== "undefined") setMode('rule_based')(); else { try { eval("setMode('rule_based')"); } catch(e){} } }}>🧠 Smart AI</button>
+                <button className="btn btn-mode" id="btn-fixed" onClick={() => { window.setMode('fixed'); if (typeof setMode('fixed') !== "undefined") setMode('fixed')(); else { try { eval("setMode('fixed')"); } catch(e){} } }}>⏱ Fixed Timer</button>
+            </div>
+
+            <div className="control-group">
+                <label>Simulation Speed <span className="value" id="speed-val">1.0x</span></label>
+                <input type="range" min="0.5" max="5" step="0.5" value="1" id="speed-slider"
+                    onInput={(e) => { window.event = e; try { eval(`setSpeed(this.value)`.replace(/this\.value/g, e.target.value)); } catch(e){} }} />
+            </div>
+
+            <div className="control-group">
+                <label>Spawn Rate <span className="value" id="spawn-val">0.30</span></label>
+                <input type="range" min="0.05" max="1.0" step="0.05" value="0.3" id="spawn-slider"
+                    onInput={(e) => { window.event = e; try { eval(`setSpawnRate(this.value)`.replace(/this\.value/g, e.target.value)); } catch(e){} }} />
+            </div>
+
+            <h3>Signals</h3>
+            <div className="signals-grid">
+                <div className="signal-box" id="sig-north">
+                    <div className="dir">North ↓</div>
+                    <div className="light off" id="light-north"></div>
+                    <div className="timer" id="timer-north">--</div>
+                </div>
+                <div className="signal-box" id="sig-south">
+                    <div className="dir">South ↑</div>
+                    <div className="light off" id="light-south"></div>
+                    <div className="timer" id="timer-south">--</div>
+                </div>
+                <div className="signal-box" id="sig-east">
+                    <div className="dir">East ←</div>
+                    <div className="light off" id="light-east"></div>
+                    <div className="timer" id="timer-east">--</div>
+                </div>
+                <div className="signal-box" id="sig-west">
+                    <div className="dir">West →</div>
+                    <div className="light off" id="light-west"></div>
+                    <div className="timer" id="timer-west">--</div>
+                </div>
+            </div>
+
+            <div className="log-area" id="log"></div>
+        </div>
+
+        {/* Canvas */}
+        <canvas id="sim-canvas" width="600" height="600"></canvas>
+
+        {/* Right Panel: Stats */}
+        <div className="panel">
+            <h3>Live Statistics</h3>
+            <div className="stat-row">
+                <span className="stat-label">Tick</span>
+                <span className="stat-value" id="stat-tick">0</span>
+            </div>
+            <div className="stat-row">
+                <span className="stat-label">Active Vehicles</span>
+                <span className="stat-value" id="stat-active">0</span>
+            </div>
+            <div className="stat-row">
+                <span className="stat-label">Total Spawned</span>
+                <span className="stat-value" id="stat-spawned">0</span>
+            </div>
+            <div className="stat-row">
+                <span className="stat-label">Total Passed</span>
+                <span className="stat-value" id="stat-passed">0</span>
+            </div>
+            <div className="stat-row">
+                <span className="stat-label">Avg Wait Time</span>
+                <span className="stat-value" id="stat-wait">0.0s</span>
+            </div>
+
+            <h3 style={{ marginTop: '14px' }}>Per Direction</h3>
+            <div className="stat-row">
+                <span className="stat-label">↓ North — passed</span>
+                <span className="stat-value" id="stat-north-passed">0</span>
+            </div>
+            <div className="stat-row">
+                <span className="stat-label">↓ North — avg wait</span>
+                <span className="stat-value" id="stat-north-wait">0.0s</span>
+            </div>
+            <div className="stat-row">
+                <span className="stat-label">↑ South — passed</span>
+                <span className="stat-value" id="stat-south-passed">0</span>
+            </div>
+            <div className="stat-row">
+                <span className="stat-label">↑ South — avg wait</span>
+                <span className="stat-value" id="stat-south-wait">0.0s</span>
+            </div>
+            <div className="stat-row">
+                <span className="stat-label">← East — passed</span>
+                <span className="stat-value" id="stat-east-passed">0</span>
+            </div>
+            <div className="stat-row">
+                <span className="stat-label">← East — avg wait</span>
+                <span className="stat-value" id="stat-east-wait">0.0s</span>
+            </div>
+            <div className="stat-row">
+                <span className="stat-label">→ West — passed</span>
+                <span className="stat-value" id="stat-west-passed">0</span>
+            </div>
+            <div className="stat-row">
+                <span className="stat-label">→ West — avg wait</span>
+                <span className="stat-value" id="stat-west-wait">0.0s</span>
+            </div>
+
+            <h3 style={{ marginTop: '14px' }}>Queue Lengths</h3>
+            <div className="stat-row">
+                <span className="stat-label">North</span>
+                <span className="stat-value" id="q-north">0</span>
+            </div>
+            <div className="stat-row">
+                <span className="stat-label">South</span>
+                <span className="stat-value" id="q-south">0</span>
+            </div>
+            <div className="stat-row">
+                <span className="stat-label">East</span>
+                <span className="stat-value" id="q-east">0</span>
+            </div>
+            <div className="stat-row">
+                <span className="stat-label">West</span>
+                <span className="stat-value" id="q-west">0</span>
+            </div>
+        </div>
+    </div>
+
+    
+
+
+
+    </>
+  );
+}

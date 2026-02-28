@@ -1,0 +1,285 @@
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: #0f1117;
+            color: #e0e0e0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            margin: 20px 0 5px;
+            font-size: 1.6rem;
+            color: #4ade80;
+            letter-spacing: 1px;
+        }
+
+        .subtitle {
+            color: #888;
+            font-size: 0.85rem;
+            margin-bottom: 15px;
+        }
+
+        .main-layout {
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        /* Canvas */
+        canvas {
+            border: 2px solid #2a2d35;
+            border-radius: 10px;
+            background: #1a1d25;
+        }
+
+        /* Panels */
+        .panel {
+            background: #1a1d25;
+            border: 1px solid #2a2d35;
+            border-radius: 10px;
+            padding: 18px;
+            min-width: 260px;
+        }
+
+        .panel h3 {
+            color: #4ade80;
+            font-size: 0.95rem;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Controls */
+        .control-group {
+            margin-bottom: 14px;
+        }
+
+        .control-group label {
+            display: block;
+            font-size: 0.8rem;
+            color: #aaa;
+            margin-bottom: 4px;
+        }
+
+        .control-group input[type=range] {
+            width: 100%;
+            accent-color: #4ade80;
+        }
+
+        .control-group .value {
+            font-size: 0.8rem;
+            color: #4ade80;
+            float: right;
+        }
+
+        .btn {
+            padding: 8px 18px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin: 3px;
+            transition: all 0.2s;
+        }
+
+        .btn-start {
+            background: #22c55e;
+            color: #000;
+        }
+
+        .btn-start:hover {
+            background: #16a34a;
+        }
+
+        .btn-pause {
+            background: #eab308;
+            color: #000;
+        }
+
+        .btn-pause:hover {
+            background: #ca8a04;
+        }
+
+        .btn-stop {
+            background: #ef4444;
+            color: #fff;
+        }
+
+        .btn-stop:hover {
+            background: #dc2626;
+        }
+
+        .btn-mode {
+            background: #2a2d35;
+            color: #e0e0e0;
+            border: 1px solid #3a3d45;
+            padding: 6px 14px;
+        }
+
+        .btn-mode.active {
+            background: #4ade80;
+            color: #000;
+            border-color: #4ade80;
+        }
+
+        .buttons-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin-bottom: 10px;
+        }
+
+        /* Stats */
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            border-bottom: 1px solid #2a2d35;
+            font-size: 0.85rem;
+        }
+
+        .stat-row .stat-label {
+            color: #aaa;
+        }
+
+        .stat-row .stat-value {
+            color: #fff;
+            font-weight: 600;
+        }
+
+        /* Signal lights display */
+        .signals-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .signal-box {
+            background: #0f1117;
+            border-radius: 6px;
+            padding: 8px;
+            text-align: center;
+            font-size: 0.8rem;
+        }
+
+        .signal-box .dir {
+            color: #aaa;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+        }
+
+        .signal-box .light {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            margin: 4px auto;
+            border: 2px solid #333;
+        }
+
+        .light.red {
+            background: #ef4444;
+            box-shadow: 0 0 8px #ef4444;
+        }
+
+        .light.yellow {
+            background: #eab308;
+            box-shadow: 0 0 8px #eab308;
+        }
+
+        .light.green {
+            background: #22c55e;
+            box-shadow: 0 0 8px #22c55e;
+        }
+
+        .light.off {
+            background: #333;
+        }
+
+        .signal-box .timer {
+            color: #fff;
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+
+        /* Log */
+        .log-area {
+            background: #0f1117;
+            border-radius: 6px;
+            padding: 8px;
+            height: 80px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 0.7rem;
+            color: #888;
+            margin-top: 8px;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 6px;
+        }
+
+        .status-indicator.connected {
+            background: #22c55e;
+        }
+
+        .status-indicator.disconnected {
+            background: #ef4444;
+        }
+
+        /* ── Navbar ─────────────────────────────────── */
+        .navbar {
+            width: 100%;
+            background: #1a1d25;
+            border-bottom: 2px solid #2a2d35;
+            display: flex;
+            align-items: center;
+            padding: 0 24px;
+            height: 56px;
+            gap: 0;
+        }
+
+        .nav-brand {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #4ade80;
+            margin-right: 32px;
+            letter-spacing: 1px;
+        }
+
+        .nav-link {
+            padding: 16px 20px;
+            color: #888;
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            border-bottom: 3px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .nav-link:hover {
+            color: #ccc;
+            background: #ffffff08;
+        }
+
+        .nav-link.active {
+            color: #4ade80;
+            border-bottom-color: #4ade80;
+        }
+    

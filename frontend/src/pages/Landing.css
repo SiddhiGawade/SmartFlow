@@ -1,0 +1,368 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&display=swap');
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  /* Avoid scrollbars during animation */
+  background-color: #fefae0;
+}
+
+.landing-container {
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100vh;
+  position: relative;
+  font-family: 'Outfit', sans-serif;
+  background-color: #fff7e7;
+  color: #283618;
+}
+
+/* SKY AND HEADINGS */
+.sky {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  z-index: 10;
+  user-select: none;
+}
+
+.pixel-title {
+  font-size: 5rem;
+  font-weight: 900;
+  color: #283618;
+  margin: 0 0 0.5rem 0;
+  text-transform: uppercase;
+  letter-spacing: -2px;
+  animation: float 4s ease-in-out infinite;
+}
+
+.pixel-subtitle {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: #432818;
+  margin: 0 0 2.5rem 0;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.start-btn {
+  font-family: 'Outfit', sans-serif;
+  font-weight: 800;
+  background-color: #4f772d;
+  color: #fff;
+  border: none;
+  border-radius: 50px;
+  padding: 1.2rem 3rem;
+  font-size: 1.2rem;
+  cursor: pointer;
+  letter-spacing: 1px;
+  box-shadow: 0 10px 20px rgba(33, 247, 0, 0.3);
+  transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+.start-btn:hover {
+  background-color: #132a13;
+  transform: translateY(-4px);
+  box-shadow: 0 15px 25px rgba(165, 247, 0, 0.4);
+}
+
+.start-btn:active {
+  transform: translateY(1px);
+  box-shadow: 0 5px 10px rgba(222, 247, 0, 0.4);
+}
+
+/* BACKGROUND CITYSCAPE (Now styled as distant hills/buildings with the theme colors) */
+.cityscape {
+  position: absolute;
+  bottom: 25vh;
+  /* Just above the road */
+  width: 100vw;
+  height: 20vh;
+  background:
+    linear-gradient(#283618 50%, transparent 50%),
+    linear-gradient(90deg, rgba(40, 54, 24, 0.4) 50%, transparent 50%),
+    repeating-linear-gradient(90deg, #283618 0, #283618 80px, transparent 80px, transparent 160px);
+  background-size: 160px 100%, 200px 100%, 260px 100%;
+  opacity: 0.15;
+  z-index: 1;
+}
+
+/* ROAD SECTION (Bottom 25vh) */
+.road-container {
+  position: absolute;
+  bottom: 0;
+  width: 100vw;
+  height: 25vh;
+  background-color: #2b2b2c;
+  border-top: 6px solid #4a4e69;
+  z-index: 5;
+  box-shadow: 0 -10px 30px rgba(40, 54, 24, 0.1);
+}
+
+/* Center road marking */
+.road {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+
+.lines {
+  width: 200%;
+  height: 10px;
+  background: repeating-linear-gradient(90deg,
+      #ffca3a 0px,
+      #ffca3a 60px,
+      transparent 60px,
+      transparent 120px);
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  opacity: 0.8;
+}
+
+/* TRAFFIC LIGHT */
+.traffic-light-pole {
+  position: absolute;
+  left: 15vw;
+  bottom: 100%;
+  /* Sits on top edge of road */
+  width: 16px;
+  height: 25vh;
+  background-color: #283618;
+  border-radius: 8px 8px 0 0;
+  z-index: 4;
+}
+
+.traffic-light-box {
+  position: absolute;
+  top: -160px;
+  /* Above the pole */
+  left: -22px;
+  /* Center with pole */
+  width: 60px;
+  height: 180px;
+  background: #283618;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  align-items: center;
+  box-shadow: 0 10px 25px rgba(40, 54, 24, 0.4), inset 0 0 10px rgba(0, 0, 0, 0.5);
+  padding: 10px 0;
+  box-sizing: border-box;
+}
+
+.light {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background-color: #1a1a1a;
+  box-shadow: inset 0 4px 6px rgba(0, 0, 0, 0.8), 0 1px 1px rgba(255, 255, 255, 0.1);
+  transition: all 0.3s ease-in-out;
+  box-sizing: border-box;
+}
+
+.light:not(.on) {
+  filter: blur(1.5px) brightness(0.4);
+  box-shadow: inset 0 8px 15px rgba(0, 0, 0, 0.9);
+}
+
+.light.red {
+  background-color: #3b1111;
+}
+
+.light.yellow {
+  background-color: #3b360a;
+}
+
+.light.green {
+  background-color: #0c331a;
+}
+
+.light.red.on {
+  background-color: #ff4d4d;
+  box-shadow: 0 0 25px #ff4d4d, inset 0 0 10px rgba(255, 255, 255, 0.8);
+  filter: blur(0) brightness(1);
+}
+
+.light.yellow.on {
+  background-color: #ffd700;
+  box-shadow: 0 0 25px #ffd700, inset 0 0 10px rgba(255, 255, 255, 0.8);
+  filter: blur(0) brightness(1);
+}
+
+.light.green.on {
+  background-color: #00cc66;
+  box-shadow: 0 0 25px #00cc66, inset 0 0 10px rgba(255, 255, 255, 0.8);
+  filter: blur(0) brightness(1);
+}
+
+/* CAR STYLES */
+.car {
+  position: absolute;
+  left: 5vw;
+  bottom: 25%;
+  width: 180px;
+  height: 50px;
+  z-index: 10;
+  /* Ease-in-out gives a nice start-up acceleration */
+  transition: transform 3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.car.drive {
+  /* Drive past the right edge */
+  transform: translateX(120vw);
+}
+
+.car-roof {
+  position: absolute;
+  top: -30px;
+  left: 30px;
+  width: 90px;
+  height: 35px;
+  background-color: #283618;
+  border-radius: 20px 30px 0 0;
+  box-sizing: border-box;
+}
+
+/* Windows inside the roof */
+.car-roof::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 74px;
+  height: 24px;
+  background-color: #fefae0;
+  border-radius: 10px 20px 0 0;
+  opacity: 0.9;
+}
+
+/* B-pillar */
+.car-roof::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  left: 40px;
+  width: 8px;
+  height: 24px;
+  background-color: #283618;
+}
+
+.car-body {
+  position: absolute;
+  bottom: 5px;
+  width: 100%;
+  height: 45px;
+  background-color: #283618;
+  border-radius: 12px 25px 8px 8px;
+  box-shadow: inset 0 -10px 0 rgba(0, 0, 0, 0.1), 0 8px 15px rgba(0, 0, 0, 0.1);
+  box-sizing: border-box;
+}
+
+/* Headlights / Taillights */
+.car-body::before {
+  content: '';
+  position: absolute;
+  right: 2px;
+  top: 12px;
+  width: 8px;
+  height: 16px;
+  background-color: #fefae0;
+  border-radius: 4px;
+  box-shadow: 20px 0 30px rgba(254, 250, 224, 0.8);
+}
+
+.car-body::after {
+  content: '';
+  position: absolute;
+  left: -2px;
+  top: 10px;
+  width: 6px;
+  height: 14px;
+  background-color: #ff4d4d;
+  border-radius: 3px;
+  box-shadow: -10px 0 20px rgba(255, 77, 77, 0.5);
+}
+
+/* Wheels */
+.car-wheel {
+  position: absolute;
+  bottom: -10px;
+  width: 40px;
+  height: 40px;
+  background-color: #432818;
+  border: 4px solid #fefae0;
+  border-radius: 50%;
+  box-sizing: border-box;
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5), 0 5px 10px rgba(0, 0, 0, 0.2);
+}
+
+/* Spoke marker for spinning animation */
+.car-wheel::before {
+  content: '';
+  position: absolute;
+  top: 12px;
+  left: 4px;
+  width: 24px;
+  height: 6px;
+  background-color: #fefae0;
+  border-radius: 3px;
+  opacity: 0.8;
+}
+
+.car-wheel::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 12px;
+  width: 6px;
+  height: 24px;
+  background-color: #fefae0;
+  border-radius: 3px;
+  opacity: 0.8;
+}
+
+.wheel-left {
+  left: 25px;
+}
+
+.wheel-right {
+  right: 25px;
+}
+
+/* Animations */
+@keyframes float {
+  0% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-8px);
+  }
+
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes spin {
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+/* When the car is driving, the wheels spin */
+.car.drive .car-wheel {
+  animation: spin 0.6s linear infinite;
+}
