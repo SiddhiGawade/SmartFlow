@@ -39,7 +39,7 @@ body {
   height: 120px;
   /* Adjust based on original intrinsic size */
   object-fit: contain;
-  margin-right: 80px;
+  margin-right: 0px;
 
 }
 
