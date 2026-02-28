@@ -7,6 +7,9 @@ from typing import Dict, List, Any, Optional
 from dataclasses import dataclass, field
 
 from simulation.road import Road, Lane, Direction, PHASE_NS, PHASE_EW
+
+# How far past the intersection a vehicle travels before being removed
+EXIT_DISTANCE = 200.0  # metres past the lane end
 from simulation.vehicle import Vehicle
 from simulation.intersection import Intersection, SignalState, PhaseState
 from simulation.spawner import VehicleSpawner
@@ -169,9 +172,11 @@ class SimulationEngine:
                     if vehicle is None:
                         continue
 
+                    # Vehicles travel past lane.length through the intersection
+                    # and exit at lane.length + EXIT_DISTANCE
                     exited = vehicle.advance(
                         dt=self.config.tick_rate,
-                        lane_length=lane.length,
+                        lane_length=lane.length + EXIT_DISTANCE,
                         stop_line=lane.stop_line,
                         can_pass=can_pass,
                         leader_position=leader_position,

@@ -1,11 +1,16 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SmartFlow — Traffic Simulation (Stage 1)</title>
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
 
         body {
             font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
@@ -96,12 +101,32 @@
             transition: all 0.2s;
         }
 
-        .btn-start { background: #22c55e; color: #000; }
-        .btn-start:hover { background: #16a34a; }
-        .btn-pause { background: #eab308; color: #000; }
-        .btn-pause:hover { background: #ca8a04; }
-        .btn-stop  { background: #ef4444; color: #fff; }
-        .btn-stop:hover  { background: #dc2626; }
+        .btn-start {
+            background: #22c55e;
+            color: #000;
+        }
+
+        .btn-start:hover {
+            background: #16a34a;
+        }
+
+        .btn-pause {
+            background: #eab308;
+            color: #000;
+        }
+
+        .btn-pause:hover {
+            background: #ca8a04;
+        }
+
+        .btn-stop {
+            background: #ef4444;
+            color: #fff;
+        }
+
+        .btn-stop:hover {
+            background: #dc2626;
+        }
 
         .btn-mode {
             background: #2a2d35;
@@ -109,6 +134,7 @@
             border: 1px solid #3a3d45;
             padding: 6px 14px;
         }
+
         .btn-mode.active {
             background: #4ade80;
             color: #000;
@@ -131,8 +157,14 @@
             font-size: 0.85rem;
         }
 
-        .stat-row .stat-label { color: #aaa; }
-        .stat-row .stat-value { color: #fff; font-weight: 600; }
+        .stat-row .stat-label {
+            color: #aaa;
+        }
+
+        .stat-row .stat-value {
+            color: #fff;
+            font-weight: 600;
+        }
 
         /* Signal lights display */
         .signals-grid {
@@ -150,20 +182,44 @@
             font-size: 0.8rem;
         }
 
-        .signal-box .dir { color: #aaa; font-size: 0.7rem; text-transform: uppercase; }
+        .signal-box .dir {
+            color: #aaa;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+        }
+
         .signal-box .light {
-            width: 22px; height: 22px;
+            width: 22px;
+            height: 22px;
             border-radius: 50%;
             margin: 4px auto;
             border: 2px solid #333;
         }
 
-        .light.red    { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
-        .light.yellow { background: #eab308; box-shadow: 0 0 8px #eab308; }
-        .light.green  { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
-        .light.off    { background: #333; }
+        .light.red {
+            background: #ef4444;
+            box-shadow: 0 0 8px #ef4444;
+        }
 
-        .signal-box .timer { color: #fff; font-weight: 600; font-size: 0.85rem; }
+        .light.yellow {
+            background: #eab308;
+            box-shadow: 0 0 8px #eab308;
+        }
+
+        .light.green {
+            background: #22c55e;
+            box-shadow: 0 0 8px #22c55e;
+        }
+
+        .light.off {
+            background: #333;
+        }
+
+        .signal-box .timer {
+            color: #fff;
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
 
         /* Log */
         .log-area {
@@ -180,15 +236,22 @@
 
         .status-indicator {
             display: inline-block;
-            width: 8px; height: 8px;
+            width: 8px;
+            height: 8px;
             border-radius: 50%;
             margin-right: 6px;
         }
 
-        .status-indicator.connected { background: #22c55e; }
-        .status-indicator.disconnected { background: #ef4444; }
+        .status-indicator.connected {
+            background: #22c55e;
+        }
+
+        .status-indicator.disconnected {
+            background: #ef4444;
+        }
     </style>
 </head>
+
 <body>
     <h1>🚦 SmartFlow</h1>
     <p class="subtitle">Smart Traffic Management Simulator — Stage 1</p>
@@ -211,12 +274,14 @@
 
             <div class="control-group">
                 <label>Simulation Speed <span class="value" id="speed-val">1.0x</span></label>
-                <input type="range" min="0.5" max="5" step="0.5" value="1" id="speed-slider" oninput="setSpeed(this.value)">
+                <input type="range" min="0.5" max="5" step="0.5" value="1" id="speed-slider"
+                    oninput="setSpeed(this.value)">
             </div>
 
             <div class="control-group">
                 <label>Spawn Rate <span class="value" id="spawn-val">0.30</span></label>
-                <input type="range" min="0.05" max="1.0" step="0.05" value="0.3" id="spawn-slider" oninput="setSpawnRate(this.value)">
+                <input type="range" min="0.05" max="1.0" step="0.05" value="0.3" id="spawn-slider"
+                    oninput="setSpawnRate(this.value)">
             </div>
 
             <h3>Signals</h3>
@@ -328,349 +393,381 @@
     </div>
 
     <script>
-    // ── Config ──────────────────────────────────────────────
-    const API_BASE = 'http://localhost:8000';
-    const WS_URL   = 'ws://localhost:8000/ws/simulation';
+        // ── Config ──────────────────────────────────────────────
+        const API_BASE = 'http://localhost:8000';
+        const WS_URL = 'ws://localhost:8000/ws/simulation';
 
-    const CANVAS_SIZE = 600;
-    const ROAD_WIDTH  = 60;
-    const LANE_WIDTH  = ROAD_WIDTH / 2;
-    const CENTER      = CANVAS_SIZE / 2;
-    const LANE_LENGTH = 200;  // simulation lane length (metres)
+        const CANVAS_SIZE = 600;
+        const ROAD_WIDTH = 60;
+        const LANE_WIDTH = ROAD_WIDTH / 2;
+        const CENTER = CANVAS_SIZE / 2;
+        const LANE_LENGTH = 200;  // simulation lane length (metres)
 
-    const canvas = document.getElementById('sim-canvas');
-    const ctx    = canvas.getContext('2d');
+        const canvas = document.getElementById('sim-canvas');
+        const ctx = canvas.getContext('2d');
 
-    let ws = null;
-    let latestState = null;
-    let aiMode = 'rule_based';
+        let ws = null;
+        let latestState = null;
+        let aiMode = 'rule_based';
 
-    // ── API Calls ───────────────────────────────────────────
+        // ── API Calls ───────────────────────────────────────────
 
-    async function startSim() {
-        try {
-            const res = await fetch(`${API_BASE}/api/simulation/start`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    config: {
-                        ai_mode: aiMode,
-                        spawn_rate: parseFloat(document.getElementById('spawn-slider').value),
-                        speed_multiplier: parseFloat(document.getElementById('speed-slider').value),
-                    }
-                }),
-            });
-            const data = await res.json();
-            log(`✅ ${data.message}`);
-            connectWS();
-        } catch (e) {
-            log(`❌ Failed to start: ${e.message}`);
-        }
-    }
-
-    async function pauseSim() {
-        try {
-            const res = await fetch(`${API_BASE}/api/simulation/pause`, { method: 'POST' });
-            const data = await res.json();
-            log(`⏸ ${data.message}`);
-        } catch (e) { log(`❌ ${e.message}`); }
-    }
-
-    async function stopSim() {
-        try {
-            const res = await fetch(`${API_BASE}/api/simulation/stop`, { method: 'POST' });
-            const data = await res.json();
-            log(`⏹ ${data.message}`);
-            if (ws) { ws.close(); ws = null; }
-            latestState = null;
-            drawFrame(null);
-        } catch (e) { log(`❌ ${e.message}`); }
-    }
-
-    function setMode(mode) {
-        aiMode = mode;
-        document.getElementById('btn-ai').classList.toggle('active', mode === 'rule_based');
-        document.getElementById('btn-fixed').classList.toggle('active', mode === 'fixed');
-        if (ws && ws.readyState === WebSocket.OPEN) {
-            ws.send(JSON.stringify({ action: 'ai_mode', value: mode }));
-        }
-        log(`🧠 Mode: ${mode === 'rule_based' ? 'Smart AI' : 'Fixed Timer'}`);
-    }
-
-    function setSpeed(val) {
-        document.getElementById('speed-val').textContent = val + 'x';
-        if (ws && ws.readyState === WebSocket.OPEN) {
-            ws.send(JSON.stringify({ action: 'speed', value: parseFloat(val) }));
-        }
-    }
-
-    function setSpawnRate(val) {
-        document.getElementById('spawn-val').textContent = parseFloat(val).toFixed(2);
-        if (ws && ws.readyState === WebSocket.OPEN) {
-            ws.send(JSON.stringify({ action: 'spawn_rate', value: parseFloat(val) }));
-        }
-    }
-
-    // ── WebSocket ───────────────────────────────────────────
-
-    function connectWS() {
-        if (ws) ws.close();
-        ws = new WebSocket(WS_URL);
-
-        ws.onopen = () => log('🟢 Connected to simulation');
-        ws.onclose = () => log('🔴 Disconnected');
-        ws.onerror = () => log('❌ WebSocket error');
-
-        ws.onmessage = (event) => {
-            const state = JSON.parse(event.data);
-            latestState = state;
-            updateUI(state);
-            drawFrame(state);
-        };
-    }
-
-    // ── UI Updates ──────────────────────────────────────────
-
-    function updateUI(state) {
-        if (!state) return;
-
-        // Stats
-        document.getElementById('stat-tick').textContent = state.tick;
-        document.getElementById('stat-active').textContent = state.stats.active_vehicles;
-        document.getElementById('stat-spawned').textContent = state.stats.total_spawned;
-        document.getElementById('stat-passed').textContent = state.stats.total_passed;
-        document.getElementById('stat-wait').textContent = state.stats.avg_wait_time + 's';
-
-        // Per-direction stats
-        const ppd = state.stats.passed_per_direction || {};
-        const awpd = state.stats.avg_wait_per_direction || {};
-        for (const dir of ['north', 'south', 'east', 'west']) {
-            document.getElementById(`stat-${dir}-passed`).textContent = ppd[dir] || 0;
-            document.getElementById(`stat-${dir}-wait`).textContent = (awpd[dir] || 0) + 's';
+        async function startSim() {
+            try {
+                const res = await fetch(`${API_BASE}/api/simulation/start`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        config: {
+                            ai_mode: aiMode,
+                            spawn_rate: parseFloat(document.getElementById('spawn-slider').value),
+                            speed_multiplier: parseFloat(document.getElementById('speed-slider').value),
+                        }
+                    }),
+                });
+                const data = await res.json();
+                log(`✅ ${data.message}`);
+                connectWS();
+            } catch (e) {
+                log(`❌ Failed to start: ${e.message}`);
+            }
         }
 
-        // Signals
-        const inter = state.intersections?.main;
-        if (inter) {
+        async function pauseSim() {
+            try {
+                const res = await fetch(`${API_BASE}/api/simulation/pause`, { method: 'POST' });
+                const data = await res.json();
+                log(`⏸ ${data.message}`);
+            } catch (e) { log(`❌ ${e.message}`); }
+        }
+
+        async function stopSim() {
+            try {
+                const res = await fetch(`${API_BASE}/api/simulation/stop`, { method: 'POST' });
+                const data = await res.json();
+                log(`⏹ ${data.message}`);
+                if (ws) { ws.close(); ws = null; }
+                latestState = null;
+                drawFrame(null);
+            } catch (e) { log(`❌ ${e.message}`); }
+        }
+
+        function setMode(mode) {
+            aiMode = mode;
+            document.getElementById('btn-ai').classList.toggle('active', mode === 'rule_based');
+            document.getElementById('btn-fixed').classList.toggle('active', mode === 'fixed');
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ action: 'ai_mode', value: mode }));
+            }
+            log(`🧠 Mode: ${mode === 'rule_based' ? 'Smart AI' : 'Fixed Timer'}`);
+        }
+
+        function setSpeed(val) {
+            document.getElementById('speed-val').textContent = val + 'x';
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ action: 'speed', value: parseFloat(val) }));
+            }
+        }
+
+        function setSpawnRate(val) {
+            document.getElementById('spawn-val').textContent = parseFloat(val).toFixed(2);
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ action: 'spawn_rate', value: parseFloat(val) }));
+            }
+        }
+
+        // ── WebSocket ───────────────────────────────────────────
+
+        function connectWS() {
+            if (ws) ws.close();
+            ws = new WebSocket(WS_URL);
+
+            ws.onopen = () => log('🟢 Connected to simulation');
+            ws.onclose = () => log('🔴 Disconnected');
+            ws.onerror = () => log('❌ WebSocket error');
+
+            ws.onmessage = (event) => {
+                const state = JSON.parse(event.data);
+                latestState = state;
+                updateUI(state);
+                drawFrame(state);
+            };
+        }
+
+        // ── UI Updates ──────────────────────────────────────────
+
+        function updateUI(state) {
+            if (!state) return;
+
+            // Stats
+            document.getElementById('stat-tick').textContent = state.tick;
+            document.getElementById('stat-active').textContent = state.stats.active_vehicles;
+            document.getElementById('stat-spawned').textContent = state.stats.total_spawned;
+            document.getElementById('stat-passed').textContent = state.stats.total_passed;
+            document.getElementById('stat-wait').textContent = state.stats.avg_wait_time + 's';
+
+            // Per-direction stats
+            const ppd = state.stats.passed_per_direction || {};
+            const awpd = state.stats.avg_wait_per_direction || {};
             for (const dir of ['north', 'south', 'east', 'west']) {
-                const sig = inter.signals[dir];
-                const light = document.getElementById(`light-${dir}`);
-                const timer = document.getElementById(`timer-${dir}`);
-
-                light.className = `light ${sig.state}`;
-                timer.textContent = sig.timer > 0 ? sig.timer + 's' : sig.state.toUpperCase();
-
-                // Queue lengths
-                const lane = inter.lanes[dir];
-                document.getElementById(`q-${dir}`).textContent = lane ? lane.queue_length : 0;
-            }
-        }
-    }
-
-    // ── Canvas Rendering ────────────────────────────────────
-
-    function drawFrame(state) {
-        ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
-
-        // Green background
-        ctx.fillStyle = '#2d5a27';
-        ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
-
-        drawRoads();
-        drawIntersection();
-
-        if (state) {
-            drawSignals(state);
-            drawVehicles(state);
-        }
-    }
-
-    function drawRoads() {
-        ctx.fillStyle = '#333842';
-
-        // Vertical road (North-South)
-        ctx.fillRect(CENTER - ROAD_WIDTH/2, 0, ROAD_WIDTH, CANVAS_SIZE);
-
-        // Horizontal road (East-West)
-        ctx.fillRect(0, CENTER - ROAD_WIDTH/2, CANVAS_SIZE, ROAD_WIDTH);
-
-        // Lane dividers (dashed white lines)
-        ctx.strokeStyle = '#ffffff88';
-        ctx.lineWidth = 2;
-        ctx.setLineDash([12, 8]);
-
-        // Vertical center line
-        ctx.beginPath();
-        ctx.moveTo(CENTER, 0);
-        ctx.lineTo(CENTER, CENTER - ROAD_WIDTH/2);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(CENTER, CENTER + ROAD_WIDTH/2);
-        ctx.lineTo(CENTER, CANVAS_SIZE);
-        ctx.stroke();
-
-        // Horizontal center line
-        ctx.beginPath();
-        ctx.moveTo(0, CENTER);
-        ctx.lineTo(CENTER - ROAD_WIDTH/2, CENTER);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(CENTER + ROAD_WIDTH/2, CENTER);
-        ctx.lineTo(CANVAS_SIZE, CENTER);
-        ctx.stroke();
-
-        ctx.setLineDash([]);
-
-        // Stop lines (white solid lines near intersection)
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 3;
-
-        // North stop line (vehicles coming from top)
-        const stopOffset = 38; // visual offset for stop line
-        ctx.beginPath();
-        ctx.moveTo(CENTER, CENTER - stopOffset);
-        ctx.lineTo(CENTER + LANE_WIDTH, CENTER - stopOffset);
-        ctx.stroke();
-
-        // South stop line
-        ctx.beginPath();
-        ctx.moveTo(CENTER - LANE_WIDTH, CENTER + stopOffset);
-        ctx.lineTo(CENTER, CENTER + stopOffset);
-        ctx.stroke();
-
-        // East stop line
-        ctx.beginPath();
-        ctx.moveTo(CENTER + stopOffset, CENTER);
-        ctx.lineTo(CENTER + stopOffset, CENTER + LANE_WIDTH);
-        ctx.stroke();
-
-        // West stop line
-        ctx.beginPath();
-        ctx.moveTo(CENTER - stopOffset, CENTER - LANE_WIDTH);
-        ctx.lineTo(CENTER - stopOffset, CENTER);
-        ctx.stroke();
-    }
-
-    function drawIntersection() {
-        // Junction box (slightly darker)
-        ctx.fillStyle = '#2a2e36';
-        ctx.fillRect(CENTER - ROAD_WIDTH/2, CENTER - ROAD_WIDTH/2, ROAD_WIDTH, ROAD_WIDTH);
-    }
-
-    function drawSignals(state) {
-        const inter = state.intersections?.main;
-        if (!inter) return;
-
-        const signalSize = 10;
-        const signalOffset = ROAD_WIDTH/2 + 8;
-
-        const signalPositions = {
-            north: { x: CENTER + LANE_WIDTH/2, y: CENTER - signalOffset },
-            south: { x: CENTER - LANE_WIDTH/2, y: CENTER + signalOffset },
-            east:  { x: CENTER + signalOffset,  y: CENTER + LANE_WIDTH/2 },
-            west:  { x: CENTER - signalOffset,  y: CENTER - LANE_WIDTH/2 },
-        };
-
-        const signalColors = {
-            green: '#22c55e',
-            yellow: '#eab308',
-            red: '#ef4444',
-        };
-
-        for (const [dir, pos] of Object.entries(signalPositions)) {
-            const sig = inter.signals[dir];
-            const color = signalColors[sig.state] || '#666';
-
-            // Glow
-            ctx.beginPath();
-            ctx.arc(pos.x, pos.y, signalSize + 4, 0, Math.PI * 2);
-            ctx.fillStyle = color + '33';
-            ctx.fill();
-
-            // Signal circle
-            ctx.beginPath();
-            ctx.arc(pos.x, pos.y, signalSize, 0, Math.PI * 2);
-            ctx.fillStyle = color;
-            ctx.fill();
-            ctx.strokeStyle = '#000';
-            ctx.lineWidth = 1.5;
-            ctx.stroke();
-
-            // Timer text
-            if (sig.timer > 0) {
-                ctx.fillStyle = '#fff';
-                ctx.font = 'bold 9px sans-serif';
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillText(sig.timer, pos.x, pos.y);
-            }
-        }
-    }
-
-    function drawVehicles(state) {
-        if (!state.vehicles) return;
-
-        const lanePixelLength = CENTER - ROAD_WIDTH/2;  // pixels from edge to intersection
-
-        for (const [vid, v] of Object.entries(state.vehicles)) {
-            const progress = v.position / LANE_LENGTH;  // 0..1
-            let x, y;
-
-            switch (v.direction) {
-                case 'north':
-                    // Coming from top, right lane (east side of vertical road)
-                    x = CENTER + LANE_WIDTH/2;
-                    y = progress * lanePixelLength;
-                    break;
-                case 'south':
-                    // Coming from bottom, left lane (west side of vertical road)
-                    x = CENTER - LANE_WIDTH/2;
-                    y = CANVAS_SIZE - progress * lanePixelLength;
-                    break;
-                case 'east':
-                    // Coming from right, bottom lane (south side of horizontal road)
-                    x = CANVAS_SIZE - progress * lanePixelLength;
-                    y = CENTER + LANE_WIDTH/2;
-                    break;
-                case 'west':
-                    // Coming from left, top lane (north side of horizontal road)
-                    x = progress * lanePixelLength;
-                    y = CENTER - LANE_WIDTH/2;
-                    break;
+                document.getElementById(`stat-${dir}-passed`).textContent = ppd[dir] || 0;
+                document.getElementById(`stat-${dir}-wait`).textContent = (awpd[dir] || 0) + 's';
             }
 
-            // Vehicle color based on waiting state
-            let color = '#60a5fa';  // blue = moving
-            if (v.is_waiting) {
-                if (v.wait_ticks > 20) {
-                    color = '#ef4444';  // red = long wait
-                } else {
-                    color = '#f59e0b';  // orange = waiting
+            // Signals
+            const inter = state.intersections?.main;
+            if (inter) {
+                for (const dir of ['north', 'south', 'east', 'west']) {
+                    const sig = inter.signals[dir];
+                    const light = document.getElementById(`light-${dir}`);
+                    const timer = document.getElementById(`timer-${dir}`);
+
+                    light.className = `light ${sig.state}`;
+                    timer.textContent = sig.timer > 0 ? sig.timer + 's' : sig.state.toUpperCase();
+
+                    // Queue lengths
+                    const lane = inter.lanes[dir];
+                    document.getElementById(`q-${dir}`).textContent = lane ? lane.queue_length : 0;
                 }
             }
+        }
 
-            // Draw vehicle (small rectangle)
-            ctx.fillStyle = color;
-            if (v.direction === 'north' || v.direction === 'south') {
-                ctx.fillRect(x - 4, y - 6, 8, 12);
-            } else {
-                ctx.fillRect(x - 6, y - 4, 12, 8);
+        // ── Canvas Rendering ────────────────────────────────────
+
+        function drawFrame(state) {
+            ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+
+            // Green background
+            ctx.fillStyle = '#2d5a27';
+            ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+
+            drawRoads();
+            drawIntersection();
+
+            if (state) {
+                drawSignals(state);
+                drawVehicles(state);
             }
         }
-    }
 
-    // ── Logging ─────────────────────────────────────────────
+        function drawRoads() {
+            ctx.fillStyle = '#333842';
 
-    function log(msg) {
-        const logEl = document.getElementById('log');
-        const time = new Date().toLocaleTimeString();
-        logEl.innerHTML += `<div>[${time}] ${msg}</div>`;
-        logEl.scrollTop = logEl.scrollHeight;
-    }
+            // Vertical road (North-South)
+            ctx.fillRect(CENTER - ROAD_WIDTH / 2, 0, ROAD_WIDTH, CANVAS_SIZE);
 
-    // ── Initial draw ────────────────────────────────────────
-    drawFrame(null);
-    log('Ready. Click Start to begin simulation.');
+            // Horizontal road (East-West)
+            ctx.fillRect(0, CENTER - ROAD_WIDTH / 2, CANVAS_SIZE, ROAD_WIDTH);
+
+            // Lane dividers (dashed white lines)
+            ctx.strokeStyle = '#ffffff88';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([12, 8]);
+
+            // Vertical center line
+            ctx.beginPath();
+            ctx.moveTo(CENTER, 0);
+            ctx.lineTo(CENTER, CENTER - ROAD_WIDTH / 2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(CENTER, CENTER + ROAD_WIDTH / 2);
+            ctx.lineTo(CENTER, CANVAS_SIZE);
+            ctx.stroke();
+
+            // Horizontal center line
+            ctx.beginPath();
+            ctx.moveTo(0, CENTER);
+            ctx.lineTo(CENTER - ROAD_WIDTH / 2, CENTER);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(CENTER + ROAD_WIDTH / 2, CENTER);
+            ctx.lineTo(CANVAS_SIZE, CENTER);
+            ctx.stroke();
+
+            ctx.setLineDash([]);
+
+            // Stop lines (white solid lines near intersection)
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 3;
+
+            // North stop line (vehicles coming from top)
+            const stopOffset = 38; // visual offset for stop line
+            ctx.beginPath();
+            ctx.moveTo(CENTER, CENTER - stopOffset);
+            ctx.lineTo(CENTER + LANE_WIDTH, CENTER - stopOffset);
+            ctx.stroke();
+
+            // South stop line
+            ctx.beginPath();
+            ctx.moveTo(CENTER - LANE_WIDTH, CENTER + stopOffset);
+            ctx.lineTo(CENTER, CENTER + stopOffset);
+            ctx.stroke();
+
+            // East stop line
+            ctx.beginPath();
+            ctx.moveTo(CENTER + stopOffset, CENTER);
+            ctx.lineTo(CENTER + stopOffset, CENTER + LANE_WIDTH);
+            ctx.stroke();
+
+            // West stop line
+            ctx.beginPath();
+            ctx.moveTo(CENTER - stopOffset, CENTER - LANE_WIDTH);
+            ctx.lineTo(CENTER - stopOffset, CENTER);
+            ctx.stroke();
+        }
+
+        function drawIntersection() {
+            // Junction box (slightly darker)
+            ctx.fillStyle = '#2a2e36';
+            ctx.fillRect(CENTER - ROAD_WIDTH / 2, CENTER - ROAD_WIDTH / 2, ROAD_WIDTH, ROAD_WIDTH);
+        }
+
+        function drawSignals(state) {
+            const inter = state.intersections?.main;
+            if (!inter) return;
+
+            const signalSize = 10;
+            const signalOffset = ROAD_WIDTH / 2 + 8;
+
+            const signalPositions = {
+                north: { x: CENTER + LANE_WIDTH / 2, y: CENTER - signalOffset },
+                south: { x: CENTER - LANE_WIDTH / 2, y: CENTER + signalOffset },
+                east: { x: CENTER + signalOffset, y: CENTER + LANE_WIDTH / 2 },
+                west: { x: CENTER - signalOffset, y: CENTER - LANE_WIDTH / 2 },
+            };
+
+            const signalColors = {
+                green: '#22c55e',
+                yellow: '#eab308',
+                red: '#ef4444',
+            };
+
+            for (const [dir, pos] of Object.entries(signalPositions)) {
+                const sig = inter.signals[dir];
+                const color = signalColors[sig.state] || '#666';
+
+                // Glow
+                ctx.beginPath();
+                ctx.arc(pos.x, pos.y, signalSize + 4, 0, Math.PI * 2);
+                ctx.fillStyle = color + '33';
+                ctx.fill();
+
+                // Signal circle
+                ctx.beginPath();
+                ctx.arc(pos.x, pos.y, signalSize, 0, Math.PI * 2);
+                ctx.fillStyle = color;
+                ctx.fill();
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                // Timer text
+                if (sig.timer > 0) {
+                    ctx.fillStyle = '#fff';
+                    ctx.font = 'bold 9px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(sig.timer, pos.x, pos.y);
+                }
+            }
+        }
+
+        function drawVehicles(state) {
+            if (!state.vehicles) return;
+
+            const lanePixelLength = CENTER - ROAD_WIDTH / 2;  // pixels from edge to intersection
+
+            for (const [vid, v] of Object.entries(state.vehicles)) {
+                let x, y;
+
+                const pastIntersection = v.position > LANE_LENGTH;
+
+                if (!pastIntersection) {
+                    // ── INCOMING: vehicle approaching the intersection ──
+                    const progress = v.position / LANE_LENGTH;  // 0..1
+
+                    switch (v.direction) {
+                        case 'north':
+                            x = CENTER + LANE_WIDTH / 2;
+                            y = progress * lanePixelLength;
+                            break;
+                        case 'south':
+                            x = CENTER - LANE_WIDTH / 2;
+                            y = CANVAS_SIZE - progress * lanePixelLength;
+                            break;
+                        case 'east':
+                            x = CANVAS_SIZE - progress * lanePixelLength;
+                            y = CENTER + LANE_WIDTH / 2;
+                            break;
+                        case 'west':
+                            x = progress * lanePixelLength;
+                            y = CENTER - LANE_WIDTH / 2;
+                            break;
+                    }
+                } else {
+                    // ── OUTGOING: vehicle passed through, now on the exit road ──
+                    const exitProgress = (v.position - LANE_LENGTH) / LANE_LENGTH;  // 0..1
+
+                    switch (v.direction) {
+                        case 'north':
+                            // Came from top → exits out the bottom, on the left outgoing lane
+                            x = CENTER - LANE_WIDTH / 2;
+                            y = CENTER + ROAD_WIDTH / 2 + exitProgress * lanePixelLength;
+                            break;
+                        case 'south':
+                            // Came from bottom → exits out the top, on the right outgoing lane
+                            x = CENTER + LANE_WIDTH / 2;
+                            y = CENTER - ROAD_WIDTH / 2 - exitProgress * lanePixelLength;
+                            break;
+                        case 'east':
+                            // Came from right → exits out the left, on the top outgoing lane
+                            x = CENTER - ROAD_WIDTH / 2 - exitProgress * lanePixelLength;
+                            y = CENTER - LANE_WIDTH / 2;
+                            break;
+                        case 'west':
+                            // Came from left → exits out the right, on the bottom outgoing lane
+                            x = CENTER + ROAD_WIDTH / 2 + exitProgress * lanePixelLength;
+                            y = CENTER + LANE_WIDTH / 2;
+                            break;
+                    }
+                }
+
+                // Skip if off-screen
+                if (x < -10 || x > CANVAS_SIZE + 10 || y < -10 || y > CANVAS_SIZE + 10) continue;
+
+                // Vehicle color based on waiting state
+                let color = '#60a5fa';  // blue = moving
+                if (v.is_waiting) {
+                    if (v.wait_ticks > 20) {
+                        color = '#ef4444';  // red = long wait
+                    } else {
+                        color = '#f59e0b';  // orange = waiting
+                    }
+                }
+
+                // Draw vehicle (small rectangle)
+                ctx.fillStyle = color;
+                if (v.direction === 'north' || v.direction === 'south') {
+                    ctx.fillRect(x - 4, y - 6, 8, 12);
+                } else {
+                    ctx.fillRect(x - 6, y - 4, 12, 8);
+                }
+            }
+        }
+
+        // ── Logging ─────────────────────────────────────────────
+
+        function log(msg) {
+            const logEl = document.getElementById('log');
+            const time = new Date().toLocaleTimeString();
+            logEl.innerHTML += `<div>[${time}] ${msg}</div>`;
+            logEl.scrollTop = logEl.scrollHeight;
+        }
+
+        // ── Initial draw ────────────────────────────────────────
+        drawFrame(null);
+        log('Ready. Click Start to begin simulation.');
     </script>
 </body>
+
 </html>
