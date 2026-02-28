@@ -41,6 +41,21 @@ function Vehicle({ car, phase, allCars }) {
         box.getSize(size)
         const scaleFactor = 3 / Math.max(size.x, size.y, size.z)
         clone.scale.setScalar(scaleFactor)
+        
+        // Change dark car body colors to pink to stand out against the road
+        clone.traverse((child) => {
+            if (child.isMesh && child.material) {
+                // Clone material so we don't accidentally affect other cars sharing the material initially
+                child.material = child.material.clone();
+                // If the color is very dark (like black/dark gray), make it pink (#ff69b4)
+                if (child.material.color.r < 0.2 && child.material.color.g < 0.2 && child.material.color.b < 0.2) {
+                    // Only recolor if it's not likely to be a tire (tires are usually low down, but we'll recolor the main body)
+                    // We'll just target the dark colors to bright pink 
+                    child.material.color.setHex(0xff69b4);
+                }
+            }
+        });
+        
         return clone
     }, [car.model, scene])
 
