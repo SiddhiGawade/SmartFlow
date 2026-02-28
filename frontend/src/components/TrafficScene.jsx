@@ -6,7 +6,29 @@ import { useFrame } from "@react-three/fiber"
 import * as THREE from "three"
 import { useMemo } from "react"
 import { useState } from "react"
+import { useThree } from "@react-three/fiber"
+import { useEffect } from "react"
 
+function CameraController({ view }) {
+
+  const { camera } = useThree()
+
+  useEffect(() => {
+
+    if (view === "top") {
+      camera.position.set(0, 60, 0.01)
+      camera.lookAt(0, 0, 0)
+    }
+
+    if (view === "side") {
+      camera.position.set(28, 22, 28)
+      camera.lookAt(0, 0, 0)
+    }
+
+  }, [view, camera])
+
+  return null
+}
 
 function Vehicle({ position, direction, model }) {
 
@@ -282,9 +304,73 @@ function Trees() {
 // Main Scene
 ////////////////////////////////////////////////////
 function TrafficScene() {
+    const [view, setView] = useState("top")
 
     return (
-        <Canvas shadows camera={{ position: [28, 22, 28], fov: 55 }}>
+    <div style={{ width: "100vw", height: "100vh", position: "relative" }}>
+
+      {/* VIEW BUTTONS */}
+    <div
+    style={{
+        position: "absolute",
+        top: 80,
+        left: 80,
+        zIndex: 10,
+        display: "flex",
+        flexDirection: "column",
+        gap: "12px",
+        background: "rgba(255,255,255,0.9)",
+        padding: "14px",
+        borderRadius: "14px",
+        boxShadow: "0 8px 25px rgba(0,0,0,0.25)",
+        backdropFilter: "blur(6px)"
+
+    }}
+>
+
+  <button
+    onClick={() => setView("top")}
+    style={{
+      padding: "10px 18px",
+      border: "none",
+      borderRadius: "8px",
+      fontWeight: "600",
+      fontSize: "14px",
+      cursor: "pointer",
+      background: view === "top" ? "#2563eb" : "#e5e7eb",
+      color: view === "top" ? "white" : "#222",
+      transition: "all 0.2s",
+    }}
+  >
+    Top View
+  </button>
+
+  <button
+    onClick={() => setView("side")}
+    style={{
+      padding: "10px 18px",
+      border: "none",
+      borderRadius: "8px",
+      fontWeight: "600",
+      fontSize: "14px",
+      cursor: "pointer",
+      background: view === "side" ? "#16a34a" : "#e5e7eb",
+      color: view === "side" ? "white" : "#222",
+      transition: "all 0.2s"
+    }}
+  >
+    Side View
+  </button>
+
+</div>
+
+        <Canvas
+            style={{ width: "100%", height: "100%" }}
+            shadows
+            camera={{ position: [0, 60, 0.01], fov: 55 }}
+            >
+
+            <CameraController view={view} />
 
             <ambientLight intensity={0.7} />
 
@@ -303,12 +389,15 @@ function TrafficScene() {
             <Vehicles />
 
             <OrbitControls
+                enableRotate={true}
+                minPolarAngle={0}
+                maxPolarAngle={Math.PI / 2}
                 minDistance={10}
-                maxDistance={60}
-                maxPolarAngle={Math.PI / 2.2}
+                maxDistance={80}
             />
 
         </Canvas>
+        </div>
     )
 }
 
