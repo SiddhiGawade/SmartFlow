@@ -509,7 +509,7 @@ function FixedTrafficController({ view, onStatsUpdate }) {
         <Canvas
             style={{ width: "100%", height: "100%", background: "#fefae0" }}
             shadows
-            camera={{ position: [0, 60, 0.01], fov: 55 }}
+            camera={{ position: [0, 85, 0.01], fov: 60 }}
         >
             <CameraController view={view} />
             <ambientLight intensity={0.7} />
@@ -525,26 +525,7 @@ function FixedTrafficController({ view, onStatsUpdate }) {
             <TrafficSignals phase={phase} />
             <Vehicles phase={phase} onDensityUpdate={handleDensityUpdate} />
 
-            {/* Floating text to emphasize wasted time */}
-            {isWastingTime && (
-                <Html position={[-30, 10, 0]} center style={{ pointerEvents: "none" }}>
-                    <div style={{
-                        background: "rgba(230, 57, 70, 0.9)",
-                        color: "white",
-                        padding: "10px 20px",
-                        borderRadius: "8px",
-                        fontWeight: "bold",
-                        fontSize: "1.2rem",
-                        textAlign: "center",
-                        border: "2px solid white",
-                        boxShadow: "0 4px 12px rgba(0,0,0,0.3)",
-                        whiteSpace: "nowrap"
-                    }}>
-                        ⚠️ WASTED GREEN TIME: {timer}s ⚠️<br/>
-                        <span style={{ fontSize: "0.9rem", fontWeight: "normal"}}>No cars in East/West lane!</span>
-                    </div>
-                </Html>
-            )}
+            {/* Floating text to emphasize wasted time removed and moved to Problem.jsx 2D space */}
 
             <OrbitControls
                 enableRotate={true}

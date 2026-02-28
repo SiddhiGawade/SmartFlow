@@ -43,7 +43,7 @@ export default function Landing() {
         <p className="pixel-subtitle">Traffic Optimizer</p>
         <button 
           className="start-btn" 
-          onClick={() => { window.location.href = '/stage1'; }}
+          onClick={() => { window.location.href = '/problem'; }}
         >
           START SIMULATION
         </button>

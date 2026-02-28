@@ -6,7 +6,7 @@ import logo from '../assets/LOGO.png';
 export default function Problem() {
   const [view, setView] = useState("top");
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [leftSidebarOpen, setLeftSidebarOpen] = useState(true);
+  const [leftSidebarOpen, setLeftSidebarOpen] = useState(false); // Closed by default
 
   const [trafficStats, setTrafficStats] = useState({
     timer: 0,
@@ -40,6 +40,14 @@ export default function Problem() {
 
       <div className="content-area">
           <div style={{ flex: 1, width: "100%", position: "relative" }}>
+            {/* Wasted Time Dashboard Overlay */}
+            {trafficStats.phase === 'East-West' && trafficStats.densityEW === 0 && trafficStats.timer < 12 && (
+              <div className="wasted-time-toast">
+                 ⚠️ WASTED GREEN TIME: {trafficStats.timer}s ⚠️<br/>
+                 <span style={{ fontSize: "0.9rem", fontWeight: "normal"}}>No cars in East/West lane!</span>
+              </div>
+            )}
+
             <ProblemTrafficScene view={view} onStatsUpdate={setTrafficStats} />
           </div>
       </div>
