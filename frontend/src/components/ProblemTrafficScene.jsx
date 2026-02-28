@@ -148,10 +148,10 @@ function Vehicles({ phase, onDensityUpdate }) {
     const models = ["/models/Car.glb", "/models/Truck.glb", "/models/Van.glb"]
 
     const spawnRules = {
-        north: { x: -1.5, z: 40 },
-        south: { x: 1.5, z: -40 },
-        east: { x: -40, z: -1.5 },
-        west: { x: 40, z: 1.5 }
+        north: { x: -1.5, z: 29.5 },
+        south: { x: 1.5, z: -29.5 },
+        east: { x: -29.5, z: -1.5 },
+        west: { x: 29.5, z: 1.5 }
     }
 
     function spawnVehicle(forceDirection = null) {
@@ -207,7 +207,7 @@ function Vehicles({ phase, onDensityUpdate }) {
 
         // Clean up out of bounds cars
         setCars(prev => {
-            const filtered = prev.filter(c => Math.abs(c.x) < 45 && Math.abs(c.z) < 45)
+            const filtered = prev.filter(c => Math.abs(c.x) < 30 && Math.abs(c.z) < 30)
             if (filtered.length !== prev.length) {
                 carsRef.current = filtered
             }
