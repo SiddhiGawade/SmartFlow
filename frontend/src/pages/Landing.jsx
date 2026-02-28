@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import './Landing.css';
-import logo from '../assets/LOGO.png';
+import logo from '../assets/LOGO2.png';
 
 export default function Landing() {
   const [light, setLight] = useState('red');
@@ -26,10 +26,12 @@ export default function Landing() {
 
   return (
     <div className="landing-container">
-      {/* Navigation Header */}
-      <nav className="navbar">
-        <img src={logo} alt="SmartFlow Logo" className="navbar-logo" />
-        <div className="navbar-links">
+      {/* Standalone Logo Top Left */}
+      <img src={logo} alt="SmartFlow Logo" className="standalone-logo" />
+
+      {/* Centered Pill Navigation Header */}
+      <nav className="landing-navbar">
+        <div className="landing-navbar-links">
           <a href="/">HOME</a>
           <a href="#about">ABOUT US</a>
         </div>

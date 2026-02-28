@@ -22,33 +22,47 @@ body {
   color: #283618;
 }
 
-/* NAVIGATION HEADER */
-.navbar {
+/* STANDALONE LOGO */
+.standalone-logo {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
+  top: 20px;
+  left: 30px;
+  width: 160px;
+  height: 160px;
+  object-fit: contain;
+  background-color: #fefae0;
+  /* Optional: matches background to look clean in the circle */
+  border-radius: 50%;
+  border: 4px solid #dda15e;
+  /* Outline color matching theme */
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+  /* Shadow effect */
+  z-index: 60;
+}
+
+/* NAVIGATION HEADER PILL */
+.landing-navbar {
+  position: absolute;
+  top: 30px;
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
   align-items: center;
-  gap: 3rem;
-  padding: 1.5rem 2rem;
+  justify-content: center;
+  padding: 0.8rem 4rem;
+  background-color: #45301d;
+  border-radius: 100px;
   z-index: 50;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  width: fit-content;
 }
 
-.navbar-logo {
-  height: 120px;
-  /* Adjust based on original intrinsic size */
-  object-fit: contain;
-  margin-right: 80px;
-
-}
-
-.navbar-links {
+.landing-navbar-links {
   display: flex;
   gap: 2.5rem;
 }
 
-.navbar-links a {
+.landing-navbar-links a {
   text-decoration: none;
   font-family: 'Outfit', sans-serif;
   font-weight: 800;
@@ -59,23 +73,23 @@ body {
   transition: color 0.3s ease;
 }
 
-.navbar-links a::after {
+.landing-navbar-links a::after {
   content: '';
   position: absolute;
   bottom: -4px;
   left: 0;
   width: 0%;
   height: 3px;
-  background-color: #f77f00;
+  background-color: #ffe69a;
   transition: width 0.3s ease;
   border-radius: 2px;
 }
 
-.navbar-links a:hover {
-  color: #f77f00;
+.landing-navbar-links a:hover {
+  color: #ffe69a;
 }
 
-.navbar-links a:hover::after {
+.landing-navbar-links a:hover::after {
   width: 100%;
 }
 
@@ -272,13 +286,16 @@ body {
   width: 180px;
   height: 50px;
   z-index: 10;
+  /* Scale up the car by 1.5x */
+  transform: scale(1.6);
+  transform-origin: bottom center;
   /* Ease-in-out gives a nice start-up acceleration */
   transition: transform 6s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .car.drive {
-  /* Drive past the right edge */
-  transform: translateX(120vw);
+  /* Drive past the right edge while maintaining scale */
+  transform: translateX(120vw) scale(1.5);
 }
 
 .car-roof {
