@@ -11,23 +11,23 @@ import { useEffect } from "react"
 
 function CameraController({ view }) {
 
-  const { camera } = useThree()
+    const { camera } = useThree()
 
-  useEffect(() => {
+    useEffect(() => {
 
-    if (view === "top") {
-      camera.position.set(0, 60, 0.01)
-      camera.lookAt(0, 0, 0)
-    }
+        if (view === "top") {
+            camera.position.set(0, 60, 0.01)
+            camera.lookAt(0, 0, 0)
+        }
 
-    if (view === "side") {
-      camera.position.set(28, 22, 28)
-      camera.lookAt(0, 0, 0)
-    }
+        if (view === "side") {
+            camera.position.set(28, 22, 28)
+            camera.lookAt(0, 0, 0)
+        }
 
-  }, [view, camera])
+    }, [view, camera])
 
-  return null
+    return null
 }
 
 function Vehicle({ car, phase, allCars }) {
@@ -49,13 +49,13 @@ function Vehicle({ car, phase, allCars }) {
 
     const rotation =
         car.direction === "north" ? [0, Math.PI, 0] :
-        car.direction === "south" ? [0, 0, 0] :
-        car.direction === "east" ? [0, Math.PI / 2, 0] :
-        [0, -Math.PI / 2, 0]
+            car.direction === "south" ? [0, 0, 0] :
+                car.direction === "east" ? [0, Math.PI / 2, 0] :
+                    [0, -Math.PI / 2, 0]
 
     // Vehicle physics state
-    const speedRef = useRef(0.15) // Max speed
-    const maxSpeed = 0.15
+    const speedRef = useRef(car.type === "ambulance" ? 0.22 : 0.15) // Max speed
+    const maxSpeed = car.type === "ambulance" ? 0.22 : 0.15
     const acceleration = 0.005
     const brakingDeceleration = 0.015
 
@@ -63,6 +63,9 @@ function Vehicle({ car, phase, allCars }) {
         if (!ref.current) return
 
         let targetSpeed = maxSpeed
+        if (car.type !== "ambulance" && phase !== (isVertical ? "ns" : "ew")) {
+            targetSpeed = 0
+        }
         let currentPos = isVertical ? ref.current.position.z : ref.current.position.x
 
         // Traffic Light Logic
@@ -72,15 +75,20 @@ function Vehicle({ car, phase, allCars }) {
 
         // Determine if light is red/yellow for this car
         let lightIsRed = false
-        if (isVertical && (phase === "ew" || phase === "ew-yellow" || phase === "ns-yellow")) {
-            lightIsRed = true // NS cars stop if phase is EW or NS is turning yellow
-        } else if (isHorizontal && (phase === "ns" || phase === "ns-yellow" || phase === "ew-yellow")) {
-            lightIsRed = true
+        if (car.type !== "ambulance") {
+
+            if (isVertical && (phase === "ew" || phase === "ew-yellow" || phase === "ns-yellow")) {
+                lightIsRed = true
+            }
+            else if (isHorizontal && (phase === "ns" || phase === "ns-yellow" || phase === "ew-yellow")) {
+                lightIsRed = true
+            }
+
         }
 
         // Stop line physics
         if (isApproachingIntersection && lightIsRed) {
-            const distanceToStop = isVertical 
+            const distanceToStop = isVertical
                 ? (car.direction === "north" ? currentPos - 6 : -6 - currentPos)
                 : (car.direction === "west" ? currentPos - 6 : -6 - currentPos)
 
@@ -140,12 +148,15 @@ function Vehicle({ car, phase, allCars }) {
     )
 }
 
-function Vehicles({ phase, onDensityUpdate }) {
+function Vehicles({ phase, onDensityUpdate, onEmergencyDetected }) {
     const [cars, setCars] = useState([])
     const carsRef = useRef([])
 
-    const models = ["/models/Car.glb", "/models/Truck.glb", "/models/Van.glb"]
-
+    const models = [
+        { path: "/models/Car.glb", type: "car" },
+        { path: "/models/Truck.glb", type: "truck" },
+        { path: "/models/Van.glb", type: "van" },
+    ]
     const spawnRules = {
         north: { x: -1.5, z: 29.5 },
         south: { x: 1.5, z: -29.5 },
@@ -153,16 +164,47 @@ function Vehicles({ phase, onDensityUpdate }) {
         west: { x: 29.5, z: 1.5 }
     }
 
+    useEffect(() => {
+
+        const timer = setTimeout(() => {
+
+            const directions = ["north", "south", "east", "west"]
+            const dir = directions[Math.floor(Math.random() * 4)]
+            const pos = spawnRules[dir]   // choose direction you want
+
+            const ambulance = {
+                id: Date.now() + Math.random(),
+                direction: dir,
+                position: [pos.x, 0.4, pos.z],
+                x: pos.x,
+                z: pos.z,
+                model: "/models/Ambulance.glb",
+                type: "ambulance",
+                active: true
+            }
+
+            setCars(prev => {
+                const updated = [...prev, ambulance]
+                carsRef.current = updated
+                return updated
+            })
+
+        }, 3000) // 3 seconds after scene starts
+
+        return () => clearTimeout(timer)
+
+    }, [])
+
     function spawnVehicle() {
         const directions = ["north", "south", "east", "west"]
         const dir = directions[Math.floor(Math.random() * 4)]
-        const model = models[Math.floor(Math.random() * models.length)]
-        
+        const vehicle = models[Math.floor(Math.random() * models.length)]
+
         // Prevent spawning if there's already a car at the spawn point
         const pos = spawnRules[dir]
-        const isBlocked = carsRef.current.some(c => 
-            c.direction === dir && 
-            Math.abs(c.x - pos.x) < 5 && 
+        const isBlocked = carsRef.current.some(c =>
+            c.direction === dir &&
+            Math.abs(c.x - pos.x) < 5 &&
             Math.abs(c.z - pos.z) < 5
         )
 
@@ -174,7 +216,8 @@ function Vehicles({ phase, onDensityUpdate }) {
             position: [pos.x, 0.4, pos.z],
             x: pos.x,
             z: pos.z,
-            model,
+            model: vehicle.path,
+            type: vehicle.type,
             active: true
         }
 
@@ -211,6 +254,18 @@ function Vehicles({ phase, onDensityUpdate }) {
 
         if (onDensityUpdate) {
             onDensityUpdate(nsCount, ewCount)
+        }
+
+        const ambulance = carsRef.current.find(c => c.type === "ambulance")
+
+        if (ambulance && onEmergencyDetected) {
+
+            if (ambulance.direction === "north" || ambulance.direction === "south") {
+                onEmergencyDetected("ns")
+            } else {
+                onEmergencyDetected("ew")
+            }
+
         }
     })
 
@@ -403,7 +458,7 @@ function TrafficSignal({ position, rotation, state }) {
                 <circleGeometry args={[0.2, 16]} />
                 <meshStandardMaterial color={greenColor} emissive={greenColor} emissiveIntensity={greenEmissive} />
             </mesh>
-            
+
             {/* Point lights for glow effect */}
             {state === "red" && <pointLight position={[0, 5.1, 0.5]} color="#ff0000" intensity={20} distance={15} decay={2} />}
             {state === "yellow" && <pointLight position={[0, 4.5, 0.5]} color="#ffaa00" intensity={20} distance={15} decay={2} />}
@@ -433,9 +488,10 @@ function TrafficSignals({ phase }) {
 // Main Scene Controller & UI State Bridge
 ////////////////////////////////////////////////////
 function SmartTrafficController({ view, onStatsUpdate }) {
-    const [phase, setPhase] = useState("ns") 
+    const [phase, setPhase] = useState("ns")
+    const [emergencyDirection, setEmergencyDirection] = useState(null)
     const [timer, setTimer] = useState(15)
-    
+
     // Track densities internally
     const densities = useRef({ ns: 0, ew: 0 })
 
@@ -467,7 +523,7 @@ function SmartTrafficController({ view, onStatsUpdate }) {
 
         if (phase === "ns" || phase === "ew") {
             const currentDensity = phase === "ns" ? densities.current.ns : densities.current.ew
-            
+
             // Smart Timing Logic: min 8s, max 20s, based on car count
             duration = Math.max(8, Math.min(20, 5 + (currentDensity * 3)))
             setTimer(Math.floor(duration))
@@ -511,9 +567,13 @@ function SmartTrafficController({ view, onStatsUpdate }) {
             <Sidewalks />
             <Buildings />
             <Trees />
-            
-            <TrafficSignals phase={phase} />
-            <Vehicles phase={phase} onDensityUpdate={handleDensityUpdate} />
+
+            <TrafficSignals phase={emergencyDirection ? emergencyDirection : phase} />
+            <Vehicles
+                phase={phase}
+                onDensityUpdate={handleDensityUpdate}
+                onEmergencyDetected={setEmergencyDirection}
+            />
 
             <OrbitControls
                 enableRotate={true}
