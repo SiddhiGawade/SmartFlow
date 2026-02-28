@@ -24,6 +24,7 @@ export default function LeftSidebar({ isOpen, toggleSidebar, activePage }) {
               <a href="/stage1" className={`nav-link ${activePage === 'stage1' ? 'active' : ''}`}>Solution Stage 1</a>
               <a href="/stage2" className={`nav-link ${activePage === 'stage2' ? 'active' : ''}`}>Solution Stage 2</a>
               <a href="/ambulance" className={`nav-link ${activePage === 'ambulance' ? 'active' : ''}`}>Ambulance</a>
+              <a href="/analytics" className={`nav-link ${activePage === 'analytics' ? 'active' : ''}`}>📊 Analytics</a>
           </div>
       </nav>
     </>
