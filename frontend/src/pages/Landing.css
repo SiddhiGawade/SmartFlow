@@ -22,6 +22,62 @@ body {
   color: #283618;
 }
 
+/* NAVIGATION HEADER */
+.navbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  padding: 1.5rem 3rem;
+  z-index: 50;
+  box-sizing: border-box;
+}
+
+.navbar-logo {
+  height: 80px;
+  /* Adjust based on original intrinsic size */
+  object-fit: contain;
+  margin-right: 3rem;
+}
+
+.navbar-links {
+  display: flex;
+  gap: 2.5rem;
+}
+
+.navbar-links a {
+  text-decoration: none;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 800;
+  font-size: 1.1rem;
+  color: #283618;
+  letter-spacing: 1px;
+  position: relative;
+  transition: color 0.3s ease;
+}
+
+.navbar-links a::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: 0;
+  width: 0%;
+  height: 3px;
+  background-color: #f77f00;
+  transition: width 0.3s ease;
+  border-radius: 2px;
+}
+
+.navbar-links a:hover {
+  color: #f77f00;
+}
+
+.navbar-links a:hover::after {
+  width: 100%;
+}
+
 /* SKY AND HEADINGS */
 .sky {
   flex: 1;
