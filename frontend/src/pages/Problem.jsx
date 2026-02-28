@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import './Problem.css';
 import ProblemTrafficScene from '../components/ProblemTrafficScene';
-import logo from '../assets/LOGO.png';
+import LeftSidebar from '../components/LeftSidebar';
 
 export default function Problem() {
   const [view, setView] = useState("top");
@@ -17,27 +17,11 @@ export default function Problem() {
 
   return (
     <div className="stage1-container">
-      {/* Left Sidebar Toggle Button */}
-      <button 
-        className={`left-sidebar-toggle-btn ${leftSidebarOpen ? 'open' : 'closed'}`}
-        onClick={() => setLeftSidebarOpen(!leftSidebarOpen)}
-      >
-        ☰
-      </button>
-
-      {/* Sidebar / Navbar */}
-      <nav className={`sidebar ${leftSidebarOpen ? '' : 'closed'}`}>
-          <div className="nav-brand">
-              <img src={logo} alt="SmartFlow Logo" style={{ maxWidth: '180px', height: 'auto' }} />
-          </div>
-          <div className="nav-links">
-              <a href="/" className="nav-link">Home</a>
-              <a href="/problem" className="nav-link active">Problem</a>
-              <a href="/stage1" className="nav-link">Solution Stage 1</a>
-              <a href="/stage2" className="nav-link">Solution Stage 2</a>
-              <a href="/ambulance" className="nav-link">Ambulance</a>
-          </div>
-      </nav>
+      <LeftSidebar 
+        isOpen={leftSidebarOpen} 
+        toggleSidebar={() => setLeftSidebarOpen(!leftSidebarOpen)} 
+        activePage="problem" 
+      />
 
       <div className="content-area">
           <div style={{ flex: 1, width: "100%", position: "relative" }}>

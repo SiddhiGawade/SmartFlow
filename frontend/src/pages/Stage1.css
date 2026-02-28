@@ -10,7 +10,7 @@ body {
     padding: 0;
     width: 100%;
     height: 100%;
-    background-color: #fefae0;
+    background-color: #ede0fe;
 }
 
 .stage1-container {
@@ -330,7 +330,7 @@ h1 {
 
 /* ── Right Sidebar ─────────────────────────────────── */
 .right-sidebar {
-    width: 280px;
+    width: 320px;
     background: #fefae0;
     border: 3px solid #dda15e;
     border-radius: 20px;
@@ -338,9 +338,11 @@ h1 {
     box-shadow: 0 10px 30px rgba(221, 161, 94, 0.25);
     display: flex;
     flex-direction: column;
-    padding: 30px 20px;
+    padding: 70px 20px 30px 20px;
+    /* Increased top padding to push text down below the button */
     height: calc(100vh - 40px);
     flex-shrink: 0;
+    overflow-x: hidden;
     overflow-y: auto;
     transition: width 0.3s ease, padding 0.3s ease, margin 0.3s ease, border 0.3s ease;
 }
@@ -355,22 +357,26 @@ h1 {
 
 .sidebar-toggle-btn {
     position: absolute;
-    right: 320px;
+    right: 40px;
+    /* Align within the right edge */
     top: 20px;
     z-index: 100;
     padding: 10px 16px;
     background: #ffffff;
-    border: 2px solid #dda15e;
+    border: 2px solid #283618;
+    /* Matched the dark color from the image/hamburger text color */
     border-radius: 12px;
     color: #283618;
-    font-weight: 600;
+    font-weight: 800;
+    /* Match hamburger button */
+    font-size: 1rem;
     cursor: pointer;
     box-shadow: 0 4px 12px rgba(221, 161, 94, 0.2);
     transition: all 0.3s ease;
 }
 
 .sidebar-toggle-btn.closed {
-    right: 20px;
+    right: 40px;
 }
 
 .sidebar-toggle-btn:hover {
@@ -463,7 +469,8 @@ h1 {
 
 .btn-grid {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr 1fr;
+    /* Two columns to make buttons smaller and sit side-by-side */
     gap: 10px;
 }
 
@@ -524,4 +531,19 @@ h1 {
 .btn-view.active {
     background: #457b9d;
     color: #ffffff !important;
+}
+
+.btn-start.active {
+    background: #d8f3dc;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.btn-pause.active {
+    background: #ffdab9;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.btn-stop.active {
+    background: #ffcad4;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
 }

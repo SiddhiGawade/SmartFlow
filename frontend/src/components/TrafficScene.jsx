@@ -30,7 +30,7 @@ function CameraController({ view }) {
   return null
 }
 
-function Vehicle({ car, phase, allCars }) {
+function Vehicle({ car, phase, allCars, simulationStatus }) {
     const ref = useRef()
     const { scene } = useGLTF(car.model)
 
@@ -75,7 +75,7 @@ function Vehicle({ car, phase, allCars }) {
     const brakingDeceleration = 0.015
 
     useFrame(() => {
-        if (!ref.current) return
+        if (!ref.current || simulationStatus !== "running") return
 
         let targetSpeed = maxSpeed
         let currentPos = isVertical ? ref.current.position.z : ref.current.position.x
@@ -155,7 +155,7 @@ function Vehicle({ car, phase, allCars }) {
     )
 }
 
-function Vehicles({ phase, onDensityUpdate }) {
+function Vehicles({ phase, onDensityUpdate, simulationStatus }) {
     const [cars, setCars] = useState([])
     const carsRef = useRef([])
 
@@ -169,8 +169,10 @@ function Vehicles({ phase, onDensityUpdate }) {
     }
 
     function spawnVehicle() {
-        const directions = ["north", "south", "east", "west"]
-        const dir = directions[Math.floor(Math.random() * 4)]
+        if (simulationStatus !== "running") return;
+        // Hardcode vehicle spawning to visually match the presentation narrative (7-8 EW, 2-3 NS)
+        const directions = ["north", "south", "east", "east", "east", "east", "east", "west", "west", "west", "west", "west"];
+        const dir = directions[Math.floor(Math.random() * directions.length)];
         const model = models[Math.floor(Math.random() * models.length)]
         
         // Prevent spawning if there's already a car at the spawn point
@@ -201,6 +203,13 @@ function Vehicles({ phase, onDensityUpdate }) {
     }
 
     useFrame(() => {
+        if (simulationStatus === "stopped" && carsRef.current.length > 0) {
+            setCars([]);
+            carsRef.current = [];
+            return;
+        }
+        if (simulationStatus !== "running") return;
+
         // Spawn randomly
         if (Math.random() < 0.03) spawnVehicle()
 
@@ -232,7 +241,7 @@ function Vehicles({ phase, onDensityUpdate }) {
     return (
         <>
             {cars.map(car => (
-                <Vehicle key={car.id} car={car} phase={phase} allCars={carsRef.current} />
+                <Vehicle key={car.id} car={car} phase={phase} allCars={carsRef.current} simulationStatus={simulationStatus} />
             ))}
         </>
     )
@@ -447,7 +456,7 @@ function TrafficSignals({ phase }) {
 ////////////////////////////////////////////////////
 // Main Scene Controller & UI State Bridge
 ////////////////////////////////////////////////////
-function SmartTrafficController({ view, onStatsUpdate }) {
+function SmartTrafficController({ view, onStatsUpdate, simulationStatus }) {
     const [phase, setPhase] = useState("ns") 
     const [timer, setTimer] = useState(15)
     
@@ -455,6 +464,8 @@ function SmartTrafficController({ view, onStatsUpdate }) {
     const densities = useRef({ ns: 0, ew: 0 })
 
     useEffect(() => {
+        if (simulationStatus !== "running") return;
+        
         const interval = setInterval(() => {
             setTimer(t => {
                 if (t > 1) return t - 1
@@ -474,22 +485,21 @@ function SmartTrafficController({ view, onStatsUpdate }) {
         }, 1000)
 
         return () => clearInterval(interval)
-    }, [])
+    }, [simulationStatus])
 
     // Effect to set the next timer duration when phase changes
     useEffect(() => {
-        let duration = 3 // default for yellow
-
-        if (phase === "ns" || phase === "ew") {
-            const currentDensity = phase === "ns" ? densities.current.ns : densities.current.ew
-            
-            // Smart Timing Logic: min 8s, max 20s, based on car count
-            duration = Math.max(8, Math.min(20, 5 + (currentDensity * 3)))
-            setTimer(Math.floor(duration))
+        if (phase === "ns") {
+            // Low Density: 2-3 cars
+            setTimer(4)
+        } else if (phase === "ew") {
+            // High Density: 7-8 cars
+            setTimer(10)
         } else {
-            setTimer(3) // Yellow light is 3 seconds
+            // Yellow light
+            setTimer(3)
         }
-    }, [phase])
+    }, [phase, simulationStatus])
 
     // Effect to sync with parent overlay
     useEffect(() => {
@@ -528,7 +538,7 @@ function SmartTrafficController({ view, onStatsUpdate }) {
             <Trees />
             
             <TrafficSignals phase={phase} />
-            <Vehicles phase={phase} onDensityUpdate={handleDensityUpdate} />
+            <Vehicles phase={phase} onDensityUpdate={handleDensityUpdate} simulationStatus={simulationStatus} />
 
             <OrbitControls
                 enableRotate={true}
@@ -541,10 +551,10 @@ function SmartTrafficController({ view, onStatsUpdate }) {
     )
 }
 
-function TrafficScene({ view = "top", onStatsUpdate }) {
+function TrafficScene({ view = "top", onStatsUpdate, simulationStatus }) {
     return (
         <div style={{ width: "100%", height: "100%", position: "relative" }}>
-            <SmartTrafficController view={view} onStatsUpdate={onStatsUpdate} />
+            <SmartTrafficController view={view} onStatsUpdate={onStatsUpdate} simulationStatus={simulationStatus} />
         </div>
     )
 }

@@ -1,0 +1,96 @@
+/* ── Left Sidebar ─────────────────────────────────── */
+.left-sidebar {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 50;
+    width: 280px;
+    background: #fefae0;
+    border: 3px solid #dda15e;
+    border-radius: 20px;
+    margin: 80px 20px 20px 20px;
+    box-shadow: 0 10px 30px rgba(221, 161, 94, 0.25);
+    display: flex;
+    flex-direction: column;
+    padding: 30px 0;
+    height: calc(100vh - 100px);
+    flex-shrink: 0;
+    overflow: hidden;
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease;
+}
+
+.left-sidebar.closed {
+    transform: translateX(-120%);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.left-sidebar-toggle-btn {
+    position: absolute;
+    left: 20px;
+    top: 20px;
+    z-index: 100;
+    padding: 10px 16px;
+    background: #ffffff;
+    border: 2px solid #283618;
+    border-radius: 12px;
+    color: #283618;
+    font-weight: 800;
+    font-size: 1.2rem;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(221, 161, 94, 0.2);
+    transition: all 0.3s ease;
+}
+
+.left-sidebar-toggle-btn.closed {
+    left: 20px;
+}
+
+.left-sidebar-toggle-btn:hover {
+    background: #ffe1e5;
+    transform: translateY(-2px);
+}
+
+.left-sidebar .nav-brand {
+    margin-bottom: 40px;
+    padding: 0 30px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.left-sidebar .nav-brand img {
+    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.1));
+}
+
+.left-sidebar .nav-links {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    padding: 0 20px;
+}
+
+.left-sidebar .nav-link {
+    padding: 16px 20px;
+    background: #ffffff;
+    color: #000000 !important;
+    text-decoration: none;
+    font-size: 1.05rem;
+    font-weight: 600;
+    border-radius: 12px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    width: 100%;
+}
+
+.left-sidebar .nav-link:hover {
+    color: #000000 !important;
+    background: #ffe1e5 !important;
+    transform: translateX(8px);
+}
+
+.left-sidebar .nav-link.active {
+    color: #000000 !important;
+    background: #c7feff;
+    box-shadow: 0 4px 12px rgba(255, 234, 209, 0.4);
+}

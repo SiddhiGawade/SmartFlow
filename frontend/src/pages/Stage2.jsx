@@ -1,675 +1,395 @@
-import React, { useEffect } from 'react';
+import React, { useState, useRef, useMemo, useEffect } from 'react';
 import './Stage2.css';
+import LeftSidebar from '../components/LeftSidebar';
+import { Canvas, useFrame } from "@react-three/fiber";
+import { OrbitControls, useGLTF, Clone, useTexture } from "@react-three/drei";
+import * as THREE from "three";
 
-export default function Stage2() {
-  useEffect(() => {
-    // Logic from script tag
-    
-        // ── Config ──────────────────────────────────────────────
-        const API_BASE = 'http://localhost:8000';
-        const WS_URL = 'ws://localhost:8000/ws/simulation/stage2';
+//////////////////////////////////////////////////
+// Building
+//////////////////////////////////////////////////
+function Building({ position, height }) {
+    const texture = useTexture("/src/assets/textures/brick_wall.jpg")
+    return (
+        <mesh position={position}>
+            <boxGeometry args={[8, height, 8]} />
+            <meshStandardMaterial map={texture} />
+        </mesh>
+    )
+}
 
-        const CW = 1100;  // canvas width
-        const CH = 500;   // canvas height
+function Buildings() {
+  return (
+    <>
+      <Building position={[-60, 5, -30]} height={10} />
+      <Building position={[60, 6, -40]} height={12} />
+      <Building position={[-70, 7, 30]} height={14} />
+      <Building position={[70, 5, 40]} height={10} />
+    </>
+  )
+}
 
-        const HIGHWAY_Y = CH / 2;
-        const HIGHWAY_LANE_H = 26;  // height of each highway lane
-        const HIGHWAY_TOTAL_H = HIGHWAY_LANE_H * 2; // 2 lanes
+//////////////////////////////////////////////////
+// Ground
+//////////////////////////////////////////////////
+function Ground() {
+  return (
+    <mesh rotation={[-Math.PI / 2, 0, 0]}>
+      <planeGeometry args={[200, 200]} />
+      <meshStandardMaterial color="#6DBF4B" />
+    </mesh>
+  )
+}
 
-        const SERVICE_ROAD_W = 40;  // width of service road
-        const SERVICE_LANE_W = SERVICE_ROAD_W / 2;
+//////////////////////////////////////////////////
+// Main Highway & Sidewalks
+//////////////////////////////////////////////////
+function Highway() {
+  return (
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]}>
+      <planeGeometry args={[200, 26]} />
+      <meshStandardMaterial color="#333" />
+    </mesh>
+  )
+}
 
-        const LANE_LENGTH = 200;  // simulation lane length (metres)
+function CrossRoad({ x }) {
+  return (
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.02, 0]}>
+      <planeGeometry args={[15, 200]} />
+      <meshStandardMaterial color="#333" />
+    </mesh>
+  )
+}
 
-        // Crossing pixel positions (x)
-        const NUM_CROSSINGS = 3;
-        const CROSSING_MARGIN = 180;
-        const CROSSING_SPACING = (CW - 2 * CROSSING_MARGIN) / (NUM_CROSSINGS - 1);
-        const CROSSING_X = [];
-        for (let i = 0; i < NUM_CROSSINGS; i++) {
-            CROSSING_X.push(CROSSING_MARGIN + i * CROSSING_SPACING);
-        }
+function Sidewalks() {
+  const crossings = [-50, 50];
+  const offset = 14;
+  return (
+    <>
+      {crossings.map((x, i) => (
+        <group key={i}>
+          <mesh position={[x - offset, 0.5, -20]}><boxGeometry args={[10, 1, 10]} /><meshStandardMaterial color="#d0d0d0" /></mesh>
+          <mesh position={[x + offset, 0.5, -20]}><boxGeometry args={[10, 1, 10]} /><meshStandardMaterial color="#d0d0d0" /></mesh>
+          <mesh position={[x - offset, 0.5, 20]}><boxGeometry args={[10, 1, 10]} /><meshStandardMaterial color="#d0d0d0" /></mesh>
+          <mesh position={[x + offset, 0.5, 20]}><boxGeometry args={[10, 1, 10]} /><meshStandardMaterial color="#d0d0d0" /></mesh>
+        </group>
+      ))}
+    </>
+  )
+}
 
-        // Service road extends from top to highway and from highway to bottom
-        const SERVICE_TOP = 30;
-        const SERVICE_BOTTOM = CH - 30;
+//////////////////////////////////////////////////
+// Trees
+//////////////////////////////////////////////////
+function Tree({ position }) {
+    return (
+        <>
+            <mesh position={[position[0], 1, position[2]]}>
+                <cylinderGeometry args={[0.3, 0.3, 2]} />
+                <meshStandardMaterial color="brown" />
+            </mesh>
+            <mesh position={[position[0], 3, position[2]]}>
+                <sphereGeometry args={[1.5]} />
+                <meshStandardMaterial color="green" />
+            </mesh>
+        </>
+    )
+}
 
-        const canvas = document.getElementById('sim-canvas');
-        const ctx = canvas.getContext('2d');
+function Trees() {
+    return (
+        <>
+            <Tree position={[-30, 0, -20]} />
+            <Tree position={[-10, 0, 15]} />
+            <Tree position={[10, 0, -25]} />
+            <Tree position={[30, 0, 18]} />
+            <Tree position={[-70, 0, 20]} />
+            <Tree position={[80, 0, -15]} />
+        </>
+    )
+}
 
-        let ws = null;
-        let latestState = null;
+//////////////////////////////////////////////////
+// Traffic Signals
+//////////////////////////////////////////////////
+function TrafficSignal({ position, rotation, state }) {
+    const redColor = state === "red" ? "#ff0000" : "#220000"
+    const yellowColor = state === "yellow" ? "#ffaa00" : "#221100"
+    const greenColor = state === "green" ? "#00ff00" : "#002200"
 
-        // ── API Calls ───────────────────────────────────────────
+    return (
+        <group position={position} rotation={rotation}>
+            {/* Pole */}
+            <mesh position={[0, 2, 0]}>
+                <cylinderGeometry args={[0.1, 0.1, 4]} />
+                <meshStandardMaterial color="#555" />
+            </mesh>
+            {/* Signal Box */}
+            <mesh position={[0, 4.5, 0]}>
+                <boxGeometry args={[0.6, 2, 0.6]} />
+                <meshStandardMaterial color="#222" />
+            </mesh>
+            {/* Lights */}
+            <mesh position={[0, 5.1, 0.31]}>
+              <circleGeometry args={[0.2, 16]} />
+              <meshStandardMaterial color={redColor} emissive={redColor} emissiveIntensity={state === "red" ? 2 : 0} />
+            </mesh>
+            <mesh position={[0, 4.5, 0.31]}>
+              <circleGeometry args={[0.2, 16]} />
+              <meshStandardMaterial color={yellowColor} emissive={yellowColor} emissiveIntensity={state === "yellow" ? 2 : 0} />
+            </mesh>
+            <mesh position={[0, 3.9, 0.31]}>
+              <circleGeometry args={[0.2, 16]} />
+              <meshStandardMaterial color={greenColor} emissive={greenColor} emissiveIntensity={state === "green" ? 2 : 0} />
+            </mesh>
+            
+            {/* Point lights for glow effect */}
+            {state === "red" && <pointLight position={[0, 5.1, 0.5]} color="#ff0000" intensity={20} distance={15} decay={2} />}
+            {state === "yellow" && <pointLight position={[0, 4.5, 0.5]} color="#ffaa00" intensity={20} distance={15} decay={2} />}
+            {state === "green" && <pointLight position={[0, 3.9, 0.5]} color="#00ff00" intensity={20} distance={15} decay={2} />}
+        </group>
+    )
+}
 
-        async function startSim() {
-            try {
-                const res = await fetch(`${API_BASE}/api/simulation/stage2/start`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        config: {
-                            spawn_rate: parseFloat(document.getElementById('spawn-slider').value),
-                            speed_multiplier: parseFloat(document.getElementById('speed-slider').value),
-                        }
-                    }),
-                });
-                const data = await res.json();
-                log(`✅ ${data.message}`);
-                connectWS();
-            } catch (e) {
-                log(`❌ Failed to start: ${e.message}`);
+function TrafficSignals({ phase }) {
+    const nsState = phase === "ns" ? "green" : (phase === "ns-yellow" ? "yellow" : "red")
+    const ewState = phase === "ew" ? "green" : (phase === "ew-yellow" ? "yellow" : "red")
+    const crossings = [-50, 50];
+
+    return (
+        <>
+            {crossings.map((x, i) => (
+                <group key={i}>
+                    {/* Highway direction signals (East-West) */}
+                    <TrafficSignal position={[x - 9, 0, -14]} rotation={[0, -Math.PI / 2, 0]} state={ewState} />
+                    <TrafficSignal position={[x + 9, 0, 14]} rotation={[0, Math.PI / 2, 0]} state={ewState} />
+                    {/* Crossroad signals (North-South) */}
+                    <TrafficSignal position={[x - 9, 0, 14]} rotation={[0, Math.PI, 0]} state={nsState} />
+                    <TrafficSignal position={[x + 9, 0, -14]} rotation={[0, 0, 0]} state={nsState} />
+                </group>
+            ))}
+        </>
+    )
+}
+
+//////////////////////////////////////////////////
+// Lane Markings
+//////////////////////////////////////////////////
+function HighwayLines() {
+  const crossings = [-50, 50]
+  return (
+    <>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>
+        <planeGeometry args={[200, 0.2]} />
+        <meshStandardMaterial color="white" />
+      </mesh>
+      {crossings.map((x, i) => (
+        <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.04, 0]}>
+          <planeGeometry args={[0.2, 200]} />
+          <meshStandardMaterial color="white" />
+        </mesh>
+      ))}
+    </>
+  )
+}
+
+//////////////////////////////////////////////////
+// Traffic System
+//////////////////////////////////////////////////
+function createCurvePath(segments) {
+  const path = new THREE.CurvePath();
+  segments.forEach(seg => {
+    if (seg.type === 'line') {
+      path.add(new THREE.LineCurve3(new THREE.Vector3(...seg.start), new THREE.Vector3(...seg.end)));
+    } else if (seg.type === 'quad') {
+      path.add(new THREE.QuadraticBezierCurve3(
+        new THREE.Vector3(...seg.start),
+        new THREE.Vector3(...seg.ctrl),
+        new THREE.Vector3(...seg.end)
+      ));
+    }
+  });
+  return path;
+}
+
+function Vehicle({ path, speed, model, offsetDist }) {
+  const ref = useRef()
+  const { scene } = useGLTF(model)
+  const pathLength = useMemo(() => path.getLength(), [path])
+  const currentDist = useRef(offsetDist)
+
+  const clonedScene = useMemo(() => {
+    const clone = scene.clone()
+    clone.traverse((child) => {
+        if (child.isMesh && child.material) {
+            child.material = child.material.clone();
+            if (child.material.color.r < 0.2 && child.material.color.g < 0.2 && child.material.color.b < 0.2) {
+                child.material.color.setHex(0xff69b4); // Pink for dark cars
             }
         }
+    });
+    return clone
+  }, [scene])
 
-        async function pauseSim() {
-            try {
-                const res = await fetch(`${API_BASE}/api/simulation/stage2/pause`, { method: 'POST' });
-                const data = await res.json();
-                log(`⏸ ${data.message}`);
-            } catch (e) { log(`❌ ${e.message}`); }
-        }
+  useFrame((state, delta) => {
+    currentDist.current += speed * delta
 
-        async function stopSim() {
-            try {
-                const res = await fetch(`${API_BASE}/api/simulation/stage2/stop`, { method: 'POST' });
-                const data = await res.json();
-                log(`⏹ ${data.message}`);
-                if (ws) { ws.close(); ws = null; }
-                latestState = null;
-                drawFrame(null);
-            } catch (e) { log(`❌ ${e.message}`); }
-        }
+    if (currentDist.current > pathLength + 5) {
+      currentDist.current = -Math.random() * 80 - 10;
+    }
+    if (currentDist.current < 0) {
+      if (ref.current.visible) ref.current.visible = false;
+      return;
+    }
+    if (!ref.current.visible) ref.current.visible = true;
 
-        function setSpeed(val) {
-            document.getElementById('speed-val').textContent = val + 'x';
-            if (ws && ws.readyState === WebSocket.OPEN) {
-                ws.send(JSON.stringify({ action: 'speed', value: parseFloat(val) }));
-            }
-        }
+    let u = currentDist.current / pathLength;
+    if (u > 1) u = 1;
 
-        function setSpawnRate(val) {
-            document.getElementById('spawn-val').textContent = parseFloat(val).toFixed(2);
-            if (ws && ws.readyState === WebSocket.OPEN) {
-                ws.send(JSON.stringify({ action: 'spawn_rate', value: parseFloat(val) }));
-            }
-        }
+    const pos = path.getPointAt(u);
+    ref.current.position.copy(pos);
 
-        // ── WebSocket ───────────────────────────────────────────
+    if (u < 0.99) {
+      const p2 = path.getPointAt(u + 0.01);
+      ref.current.lookAt(p2);
+    } else {
+      const p0 = path.getPointAt(0.99);
+      const p1 = path.getPointAt(1);
+      const dir = new THREE.Vector3().subVectors(p1, p0).normalize();
+      ref.current.lookAt(pos.clone().add(dir));
+    }
+  })
 
-        function connectWS() {
-            if (ws) ws.close();
-            ws = new WebSocket(WS_URL);
+  return (
+    <group ref={ref} visible={false}>
+      <group scale={0.06} rotation={[0, Math.PI / 2, 0]}>
+        <primitive object={clonedScene} />
+      </group>
+    </group>
+  )
+}
 
-            ws.onopen = () => log('🟢 Connected to highway simulation');
-            ws.onclose = () => log('🔴 Disconnected');
-            ws.onerror = () => log('❌ WebSocket error');
+function TrafficSystem({ phase }) {
+  const paths = useMemo(() => {
+    return [
+      // 0: H1 Straight (+X) - Highway Eastbound
+      createCurvePath([{ type: 'line', start: [-120, 0.4, 6.5], end: [120, 0.4, 6.5] }]),
+      // 1: H2 Straight (-X) - Highway Westbound
+      createCurvePath([{ type: 'line', start: [120, 0.4, -6.5], end: [-120, 0.4, -6.5] }]),
+      
+      // 2: C1 to H1 Merge (from top C1, turning right/East onto Highway)
+      createCurvePath([
+        { type: 'line', start: [-56.5, 0.4, -120], end: [-56.5, 0.4, -20] },
+        { type: 'quad', start: [-56.5, 0.4, -20], ctrl: [-56.5, 0.4, 6.5], end: [-43.5, 0.4, 6.5] },
+        { type: 'line', start: [-43.5, 0.4, 6.5], end: [120, 0.4, 6.5] }
+      ]),
+      // 3: C2 to H2 Merge (from bottom C2, turning left/West onto Highway)
+      createCurvePath([
+        { type: 'line', start: [56.5, 0.4, 120], end: [56.5, 0.4, 20] },
+        { type: 'quad', start: [56.5, 0.4, 20], ctrl: [56.5, 0.4, -6.5], end: [43.5, 0.4, -6.5] },
+        { type: 'line', start: [43.5, 0.4, -6.5], end: [-120, 0.4, -6.5] }
+      ]),
+      
+      // 4: H1 to C2 Exit (Highway Eastbound, turning right/South into C2)
+      createCurvePath([
+        { type: 'line', start: [-120, 0.4, 6.5], end: [37, 0.4, 6.5] },
+        { type: 'quad', start: [37, 0.4, 6.5], ctrl: [43.5, 0.4, 6.5], end: [43.5, 0.4, 20] },
+        { type: 'line', start: [43.5, 0.4, 20], end: [43.5, 0.4, 120] }
+      ]),
+      // 5: H2 to C1 Exit (Highway Westbound, turning right/North into C1)
+      createCurvePath([
+        { type: 'line', start: [120, 0.4, -6.5], end: [-37, 0.4, -6.5] },
+        { type: 'quad', start: [-37, 0.4, -6.5], ctrl: [-43.5, 0.4, -6.5], end: [-43.5, 0.4, -20] },
+        { type: 'line', start: [-43.5, 0.4, -20], end: [-43.5, 0.4, -120] }
+      ])
+    ];
+  }, []);
 
-            ws.onmessage = (event) => {
-                const state = JSON.parse(event.data);
-                latestState = state;
-                updateUI(state);
-                drawFrame(state);
-            };
-        }
-
-        // ── UI Updates ──────────────────────────────────────────
-
-        function updateUI(state) {
-            if (!state) return;
-
-            document.getElementById('stat-tick').textContent = state.tick;
-            document.getElementById('stat-active').textContent = state.stats.active_vehicles;
-            document.getElementById('stat-spawned').textContent = state.stats.total_spawned;
-            document.getElementById('stat-passed').textContent = state.stats.total_passed;
-            document.getElementById('stat-wait').textContent = state.stats.avg_wait_time + 's';
-
-            // Highway stats
-            document.getElementById('stat-hwy-spawned').textContent = state.stats.highway_spawned || 0;
-            document.getElementById('stat-hwy-passed').textContent = state.stats.highway_passed || 0;
-            document.getElementById('stat-hwy-wait').textContent = (state.stats.highway_avg_wait || 0) + 's';
-
-            // Service stats
-            document.getElementById('stat-svc-spawned').textContent = state.stats.service_spawned || 0;
-            document.getElementById('stat-svc-passed').textContent = state.stats.service_passed || 0;
-            document.getElementById('stat-svc-wait').textContent = (state.stats.service_avg_wait || 0) + 's';
-
-            // Update signal chips and queues
-            updateSignals(state);
-            updateQueues(state);
-        }
-
-        function updateSignals(state) {
-            const container = document.getElementById('signals-container');
-            let html = '';
-            for (let i = 0; i < NUM_CROSSINGS; i++) {
-                const cid = `crossing_${i}`;
-                const inter = state.intersections?.[cid];
-                if (!inter) continue;
-
-                html += `<div class="crossing-label">Crossing ${i + 1}</div><div class="signals-row">`;
-                const dirs = ['highway_east', 'highway_west', 'service_north', 'service_south'];
-                const labels = ['HWY→', 'HWY←', 'SVC↓', 'SVC↑'];
-                for (let j = 0; j < dirs.length; j++) {
-                    const sig = inter.signals[dirs[j]];
-                    const lightClass = sig ? sig.state : 'off';
-                    const tmr = sig && sig.timer > 0 ? sig.timer + 's' : '';
-                    html += `<div class="signal-chip"><div class="dir">${labels[j]}</div><div class="mini-light ${lightClass}"></div><div class="timer">${tmr}</div></div>`;
-                }
-                html += '</div>';
-            }
-            container.innerHTML = html;
-        }
-
-        function updateQueues(state) {
-            const container = document.getElementById('queue-container');
-            let html = '';
-            for (let i = 0; i < NUM_CROSSINGS; i++) {
-                const cid = `crossing_${i}`;
-                const inter = state.intersections?.[cid];
-                if (!inter) continue;
-
-                const hE = inter.lanes?.highway_east?.queue_length || 0;
-                const hW = inter.lanes?.highway_west?.queue_length || 0;
-                const sN = inter.lanes?.service_north?.queue_length || 0;
-                const sS = inter.lanes?.service_south?.queue_length || 0;
-
-                html += `<div class="stat-row"><span class="stat-label">C${i + 1} Hwy</span><span class="stat-value highway">${hE + hW}</span></div>`;
-                html += `<div class="stat-row"><span class="stat-label">C${i + 1} Svc</span><span class="stat-value service">${sN + sS}</span></div>`;
-            }
-            container.innerHTML = html;
-        }
-
-        // ── Canvas Rendering ────────────────────────────────────
-
-        function drawFrame(state) {
-            ctx.clearRect(0, 0, CW, CH);
-
-            // Background — dark green (grass/terrain)
-            ctx.fillStyle = '#2d5a27';
-            ctx.fillRect(0, 0, CW, CH);
-
-            drawRoads(state);
-            drawIntersections(state);
-
-            if (state) {
-                drawSignalPoles(state);
-                drawVehicles(state);
-            }
-        }
-
-        function drawRoads(state) {
-            // ── Highway (2 lanes, horizontal, full width) ──
-            ctx.fillStyle = '#333842';
-            ctx.fillRect(0, HIGHWAY_Y - HIGHWAY_TOTAL_H / 2, CW, HIGHWAY_TOTAL_H);
-
-            // Highway lane divider (dashed white)
-            ctx.strokeStyle = '#ffffff66';
-            ctx.lineWidth = 2;
-            ctx.setLineDash([14, 10]);
-            ctx.beginPath();
-            ctx.moveTo(0, HIGHWAY_Y);
-            ctx.lineTo(CW, HIGHWAY_Y);
-            ctx.stroke();
-            ctx.setLineDash([]);
-
-            // Highway edge lines (solid white)
-            ctx.strokeStyle = '#ffffff44';
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.moveTo(0, HIGHWAY_Y - HIGHWAY_TOTAL_H / 2);
-            ctx.lineTo(CW, HIGHWAY_Y - HIGHWAY_TOTAL_H / 2);
-            ctx.stroke();
-            ctx.beginPath();
-            ctx.moveTo(0, HIGHWAY_Y + HIGHWAY_TOTAL_H / 2);
-            ctx.lineTo(CW, HIGHWAY_Y + HIGHWAY_TOTAL_H / 2);
-            ctx.stroke();
-
-            // ── Service Roads (vertical, at each crossing) ──
-            for (let i = 0; i < NUM_CROSSINGS; i++) {
-                const cx = CROSSING_X[i];
-
-                // Draw service road (above and below highway)
-                ctx.fillStyle = '#333842';
-                // Top segment
-                ctx.fillRect(cx - SERVICE_ROAD_W / 2, SERVICE_TOP, SERVICE_ROAD_W, HIGHWAY_Y - HIGHWAY_TOTAL_H / 2 - SERVICE_TOP);
-                // Bottom segment
-                ctx.fillRect(cx - SERVICE_ROAD_W / 2, HIGHWAY_Y + HIGHWAY_TOTAL_H / 2, SERVICE_ROAD_W, SERVICE_BOTTOM - HIGHWAY_Y - HIGHWAY_TOTAL_H / 2);
-
-                // Service road lane divider (dashed)
-                ctx.strokeStyle = '#ffffff44';
-                ctx.lineWidth = 1.5;
-                ctx.setLineDash([8, 6]);
-                // Top segment
-                ctx.beginPath();
-                ctx.moveTo(cx, SERVICE_TOP);
-                ctx.lineTo(cx, HIGHWAY_Y - HIGHWAY_TOTAL_H / 2);
-                ctx.stroke();
-                // Bottom segment
-                ctx.beginPath();
-                ctx.moveTo(cx, HIGHWAY_Y + HIGHWAY_TOTAL_H / 2);
-                ctx.lineTo(cx, SERVICE_BOTTOM);
-                ctx.stroke();
-                ctx.setLineDash([]);
-
-                // ── Road color overlay (signal-based) ──
-                if (state) {
-                    const cid = `crossing_${i}`;
-                    const inter = state.intersections?.[cid];
-                    if (inter) {
-                        const hwyState = inter.signals?.highway_east?.state || 'red';
-                        const svcState = inter.signals?.service_north?.state || 'red';
-
-                        // Highway overlay at this crossing
-                        const hwyOverlay = hwyState === 'green' ? 'rgba(34,197,94,0.15)' :
-                            hwyState === 'yellow' ? 'rgba(234,179,8,0.15)' : 'rgba(239,68,68,0.15)';
-                        ctx.fillStyle = hwyOverlay;
-                        ctx.fillRect(cx - SERVICE_ROAD_W / 2 - 30, HIGHWAY_Y - HIGHWAY_TOTAL_H / 2, SERVICE_ROAD_W + 60, HIGHWAY_TOTAL_H);
-
-                        // Service road overlays
-                        const svcOverlay = svcState === 'green' ? 'rgba(34,197,94,0.18)' :
-                            svcState === 'yellow' ? 'rgba(234,179,8,0.18)' : 'rgba(239,68,68,0.18)';
-                        // Top service
-                        ctx.fillStyle = svcOverlay;
-                        ctx.fillRect(cx - SERVICE_ROAD_W / 2, HIGHWAY_Y - HIGHWAY_TOTAL_H / 2 - 60, SERVICE_ROAD_W, 60);
-                        // Bottom service
-                        ctx.fillRect(cx - SERVICE_ROAD_W / 2, HIGHWAY_Y + HIGHWAY_TOTAL_H / 2, SERVICE_ROAD_W, 60);
-                    }
-                }
-
-                // Stop lines for service roads
-                ctx.strokeStyle = '#ffffffcc';
-                ctx.lineWidth = 2.5;
-                // Top service stop line (vehicles coming from top, stop before highway)
-                const topStopY = HIGHWAY_Y - HIGHWAY_TOTAL_H / 2 - 4;
-                ctx.beginPath();
-                ctx.moveTo(cx - SERVICE_ROAD_W / 2, topStopY);
-                ctx.lineTo(cx + SERVICE_ROAD_W / 2, topStopY);
-                ctx.stroke();
-
-                // Bottom service stop line
-                const botStopY = HIGHWAY_Y + HIGHWAY_TOTAL_H / 2 + 4;
-                ctx.beginPath();
-                ctx.moveTo(cx - SERVICE_ROAD_W / 2, botStopY);
-                ctx.lineTo(cx + SERVICE_ROAD_W / 2, botStopY);
-                ctx.stroke();
-
-                // Highway stop lines at this crossing (vehicles stop before service road)
-                // East-bound stop line (left of crossing)
-                ctx.beginPath();
-                ctx.moveTo(cx - SERVICE_ROAD_W / 2 - 4, HIGHWAY_Y - HIGHWAY_TOTAL_H / 2);
-                ctx.lineTo(cx - SERVICE_ROAD_W / 2 - 4, HIGHWAY_Y);
-                ctx.stroke();
-                // West-bound stop line (right of crossing)
-                ctx.beginPath();
-                ctx.moveTo(cx + SERVICE_ROAD_W / 2 + 4, HIGHWAY_Y);
-                ctx.lineTo(cx + SERVICE_ROAD_W / 2 + 4, HIGHWAY_Y + HIGHWAY_TOTAL_H / 2);
-                ctx.stroke();
-            }
-
-            // Highway direction arrows
-            ctx.fillStyle = '#ffffff44';
-            ctx.font = '12px sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText('→ EAST', 60, HIGHWAY_Y - 6);
-            ctx.fillText('← WEST', 60, HIGHWAY_Y + 16);
-            ctx.fillText('→ EAST', CW - 60, HIGHWAY_Y - 6);
-            ctx.fillText('← WEST', CW - 60, HIGHWAY_Y + 16);
-        }
-
-        function drawIntersections(state) {
-            // Junction boxes where roads cross
-            for (let i = 0; i < NUM_CROSSINGS; i++) {
-                const cx = CROSSING_X[i];
-                ctx.fillStyle = '#2a2e36';
-                ctx.fillRect(
-                    cx - SERVICE_ROAD_W / 2,
-                    HIGHWAY_Y - HIGHWAY_TOTAL_H / 2,
-                    SERVICE_ROAD_W,
-                    HIGHWAY_TOTAL_H
-                );
-
-                // Crossing label
-                ctx.fillStyle = '#ffffff33';
-                ctx.font = 'bold 10px sans-serif';
-                ctx.textAlign = 'center';
-                ctx.fillText(`C${i + 1}`, cx, HIGHWAY_Y + 3);
-            }
-        }
-
-        function drawSignalPoles(state) {
-            for (let i = 0; i < NUM_CROSSINGS; i++) {
-                const cx = CROSSING_X[i];
-                const cid = `crossing_${i}`;
-                const inter = state.intersections?.[cid];
-                if (!inter) continue;
-
-                const signalColors = {
-                    green: '#22c55e',
-                    yellow: '#eab308',
-                    red: '#ef4444',
-                };
-
-                // 4 signal poles per crossing (at each corner)
-                const polePositions = [
-                    // Top-left: controls service_south (vehicles coming from top)
-                    { x: cx - SERVICE_ROAD_W / 2 - 14, y: HIGHWAY_Y - HIGHWAY_TOTAL_H / 2 - 8, dir: 'service_south' },
-                    // Top-right: controls highway_east
-                    { x: cx + SERVICE_ROAD_W / 2 + 14, y: HIGHWAY_Y - HIGHWAY_TOTAL_H / 2 - 8, dir: 'highway_east' },
-                    // Bottom-left: controls highway_west
-                    { x: cx - SERVICE_ROAD_W / 2 - 14, y: HIGHWAY_Y + HIGHWAY_TOTAL_H / 2 + 8, dir: 'highway_west' },
-                    // Bottom-right: controls service_north (vehicles coming from bottom)
-                    { x: cx + SERVICE_ROAD_W / 2 + 14, y: HIGHWAY_Y + HIGHWAY_TOTAL_H / 2 + 8, dir: 'service_north' },
-                ];
-
-                for (const pole of polePositions) {
-                    const sig = inter.signals[pole.dir];
-                    if (!sig) continue;
-                    const activeColor = signalColors[sig.state] || '#666';
-
-                    // Draw pole
-                    ctx.strokeStyle = '#555';
-                    ctx.lineWidth = 2;
-                    const poleH = 28;
-                    const poleTop = pole.y < HIGHWAY_Y ? pole.y - poleH : pole.y;
-                    const poleBot = pole.y < HIGHWAY_Y ? pole.y : pole.y + poleH;
-
-                    ctx.beginPath();
-                    ctx.moveTo(pole.x, poleBot);
-                    ctx.lineTo(pole.x, poleTop);
-                    ctx.stroke();
-
-                    // Draw signal housing
-                    const housingW = 10;
-                    const housingH = 22;
-                    const housingY = poleTop;
-                    ctx.fillStyle = '#1a1a1a';
-                    ctx.fillRect(pole.x - housingW / 2, housingY, housingW, housingH);
-                    ctx.strokeStyle = '#333';
-                    ctx.lineWidth = 1;
-                    ctx.strokeRect(pole.x - housingW / 2, housingY, housingW, housingH);
-
-                    // 3 lights
-                    const lightR = 3;
-                    const lightSpacing = housingH / 4;
-                    const lights = [
-                        { color: sig.state === 'red' ? '#ef4444' : '#3a1515', y: housingY + lightSpacing },
-                        { color: sig.state === 'yellow' ? '#eab308' : '#3a3515', y: housingY + lightSpacing * 2 },
-                        { color: sig.state === 'green' ? '#22c55e' : '#153a15', y: housingY + lightSpacing * 3 },
-                    ];
-
-                    for (const light of lights) {
-                        ctx.beginPath();
-                        ctx.arc(pole.x, light.y, lightR, 0, Math.PI * 2);
-                        ctx.fillStyle = light.color;
-                        ctx.fill();
-
-                        // Glow for active light
-                        if (light.color === activeColor) {
-                            ctx.beginPath();
-                            ctx.arc(pole.x, light.y, lightR + 3, 0, Math.PI * 2);
-                            ctx.fillStyle = activeColor + '33';
-                            ctx.fill();
-                        }
-                    }
-
-                    // Timer text
-                    if (sig.timer > 0) {
-                        ctx.fillStyle = '#fff';
-                        ctx.font = 'bold 8px sans-serif';
-                        ctx.textAlign = 'center';
-                        ctx.textBaseline = 'middle';
-                        const timerY = pole.y < HIGHWAY_Y ? poleTop - 8 : poleBot + 8;
-                        ctx.fillText(sig.timer, pole.x, timerY);
-                    }
-                }
-            }
-        }
-
-        function drawVehicles(state) {
-            if (!state.vehicles) return;
-
-            for (const [vid, v] of Object.entries(state.vehicles)) {
-                const dir = v.direction;
-                const crossingIdx = parseInt(v.crossing_id.replace('crossing_', ''));
-                const cx = CROSSING_X[crossingIdx] || CROSSING_X[0];
-
-                let x, y;
-                const pastIntersection = v.position > LANE_LENGTH;
-                const progress = pastIntersection
-                    ? (v.position - LANE_LENGTH) / LANE_LENGTH
-                    : v.position / LANE_LENGTH;
-
-                if (dir === 'highway_east') {
-                    // Eastbound — top lane of highway
-                    y = HIGHWAY_Y - HIGHWAY_LANE_H / 2;
-                    if (!pastIntersection) {
-                        // Approaching crossing from the left
-                        x = cx - SERVICE_ROAD_W / 2 - (1 - progress) * (cx - SERVICE_ROAD_W / 2);
-                    } else {
-                        // Past crossing, moving right
-                        const exitDist = cx + SERVICE_ROAD_W / 2;
-                        x = exitDist + progress * (CW - exitDist);
-                    }
-                } else if (dir === 'highway_west') {
-                    // Westbound — bottom lane of highway
-                    y = HIGHWAY_Y + HIGHWAY_LANE_H / 2;
-                    if (!pastIntersection) {
-                        x = cx + SERVICE_ROAD_W / 2 + (1 - progress) * (CW - cx - SERVICE_ROAD_W / 2);
-                    } else {
-                        x = cx - SERVICE_ROAD_W / 2 - progress * (cx - SERVICE_ROAD_W / 2);
-                    }
-                } else if (dir === 'service_south') {
-                    // Coming from top, moving down
-                    x = cx + SERVICE_LANE_W / 2;
-                    const topLaneLen = HIGHWAY_Y - HIGHWAY_TOTAL_H / 2 - SERVICE_TOP;
-                    if (!pastIntersection) {
-                        y = SERVICE_TOP + progress * topLaneLen;
-                    } else {
-                        y = HIGHWAY_Y + HIGHWAY_TOTAL_H / 2 + progress * (SERVICE_BOTTOM - HIGHWAY_Y - HIGHWAY_TOTAL_H / 2);
-                    }
-                } else if (dir === 'service_north') {
-                    // Coming from bottom, moving up
-                    x = cx - SERVICE_LANE_W / 2;
-                    const botLaneLen = SERVICE_BOTTOM - HIGHWAY_Y - HIGHWAY_TOTAL_H / 2;
-                    if (!pastIntersection) {
-                        y = SERVICE_BOTTOM - progress * botLaneLen;
-                    } else {
-                        y = HIGHWAY_Y - HIGHWAY_TOTAL_H / 2 - progress * (HIGHWAY_Y - HIGHWAY_TOTAL_H / 2 - SERVICE_TOP);
-                    }
-                }
-
-                // Skip off-screen
-                if (x < -15 || x > CW + 15 || y < -15 || y > CH + 15) continue;
-
-                // Vehicle color
-                const isHighway = dir.startsWith('highway');
-                let color = isHighway ? '#60a5fa' : '#f59e0b';  // blue=highway, orange=service
-                if (v.is_waiting) {
-                    if (v.wait_ticks > 20) {
-                        color = '#ef4444';  // red = long wait
-                    } else if (v.is_waiting) {
-                        color = isHighway ? '#818cf8' : '#fb923c';  // lighter when waiting
-                    }
-                }
-
-                // Draw vehicle
-                ctx.fillStyle = color;
-                if (isHighway) {
-                    ctx.fillRect(x - 7, y - 4, 14, 8);  // horizontal rectangle
-                } else {
-                    ctx.fillRect(x - 4, y - 7, 8, 14);  // vertical rectangle
-                }
-
-                // Headlights for highway vehicles
-                if (isHighway) {
-                    ctx.fillStyle = '#ffffff88';
-                    if (dir === 'highway_east') {
-                        ctx.fillRect(x + 6, y - 2, 2, 4);
-                    } else {
-                        ctx.fillRect(x - 8, y - 2, 2, 4);
-                    }
-                }
-            }
-        }
-
-        // ── Logging ─────────────────────────────────────────────
-
-        function log(msg) {
-            const logEl = document.getElementById('log');
-            const time = new Date().toLocaleTimeString();
-            logEl.innerHTML += `<div>[${time}] ${msg}</div>`;
-            logEl.scrollTop = logEl.scrollHeight;
-        }
-
-        // ── Initial draw ────────────────────────────────────────
-        drawFrame(null);
-        log('Ready. Click Start to begin highway simulation.');
-    
-    
-    // Auto-attach to window for inline handlers
-    // You may need to manually fix this part later
+  const vehicles = useMemo(() => {
+    const v = [];
+    const models = [
+      "/models/Car.glb",
+      "/models/Truck.glb",
+      "/models/Van.glb",
+      "/models/Ambulance.glb",
+      "/models/Convertible.glb"
+    ];
+    const pathWeights = [0, 0, 0, 0, 1, 1, 1, 1, 2, 3, 4, 5];
+    for (let i = 0; i < 80; i++) {
+      const pIdx = pathWeights[Math.floor(Math.random() * pathWeights.length)];
+      v.push({
+        id: i,
+        pathIndex: pIdx,
+        speed: 18 + Math.random() * 8, // slightly faster
+        model: models[Math.floor(Math.random() * models.length)],
+        offsetDist: -Math.random() * 200 // closer spawn queue
+      });
+    }
+    return v;
   }, []);
 
   return (
+    <group>
+      {vehicles.map((v) => (
+        <Vehicle key={v.id} path={paths[v.pathIndex]} speed={v.speed} model={v.model} offsetDist={v.offsetDist} />))}
+    </group>
+  );
+}
+
+export default function Stage2() {
+  const [leftSidebarOpen, setLeftSidebarOpen] = useState(false);
+  const [phase, setPhase] = useState("ns");
+  
+  // Traffic Signal Timer Logic
+  useEffect(() => {
+    const interval = setInterval(() => {
+        setPhase(currentPhase => {
+            if (currentPhase === "ns") return "ns-yellow"
+            if (currentPhase === "ns-yellow") return "ew"
+            if (currentPhase === "ew") return "ew-yellow"
+            if (currentPhase === "ew-yellow") return "ns"
+            return "ns"
+        })
+    }, 5000)
+    return () => clearInterval(interval)
+  }, [])
+
+  return (
     <div className="stage2-container">
-      
+      <LeftSidebar 
+        isOpen={leftSidebarOpen} 
+        toggleSidebar={() => setLeftSidebarOpen(!leftSidebarOpen)} 
+        activePage="stage2" 
+      />
 
+      <div style={{ position: 'absolute', top: '15px', color: '#888', zIndex: 10, left: '260px' }}>
+         <p className="subtitle">Highway + Service Roads — Extended Version</p>
+      </div>
 
+      {/* 3D View container */}
+      <div className="canvas-wrapper" style={{ width: '100vw', height: '100vh', display: 'flex', justifyContent: 'center', margin: 0, padding: 0 }}>
+        <Canvas camera={{ position: [0, 80, 80], fov: 50 }} shadows>
+          <ambientLight intensity={0.7} />
+          <directionalLight position={[10, 30, 20]} intensity={1} castShadow />
+          
+          <Ground />
+          
+          <group rotation={[0, 0, 0]}>
+            <Highway />
+            <CrossRoad x={-50} />
+            <CrossRoad x={50} />
+            <HighwayLines />
+            <TrafficSignals phase={phase} />
+            <TrafficSystem phase={phase} />
+          </group>
 
-
-
-    {/* Navbar */}
-    <nav className="navbar">
-        <div className="nav-brand">
-            <div className="dot"
-                style={{ display: 'inline-block', width: '12px', height: '12px', borderRadius: '50%', background: '#D4AF37', boxShadow: '0 0 10px #D4AF37', marginRight: '8px' }}>
-            </div>
-            SmartFlow
-        </div>
-        <div className="nav-links" style={{ display: 'flex', gap: '32px' }}>
-            <a href="/" className="nav-link">Home</a>
-            <a href="/problem" className="nav-link">Problem</a>
-            <a href="/stage1" className="nav-link">Solution Stage 1</a>
-            <a href="/stage2" className="nav-link active">Solution Stage 2</a>
-            <a href="/ambulance" className="nav-link">Ambulance</a>
-        </div>
-    </nav>
-
-    <p className="subtitle">Highway + Service Roads — Priority-Based Smart Signals</p>
-
-    {/* Legend */}
-    <div className="legend">
-        <div className="legend-item">
-            <div className="legend-color" style={{ background: '#22c55e55', border: '1px solid #22c55e' }}></div>
-            <span>Green (Go)</span>
-        </div>
-        <div className="legend-item">
-            <div className="legend-color" style={{ background: '#ef444455', border: '1px solid #ef4444' }}></div>
-            <span>Red (Stop)</span>
-        </div>
-        <div className="legend-item">
-            <div className="legend-color" style={{ background: '#60a5fa', borderRadius: '50%', width: '10px', height: '10px' }}></div>
-            <span>Highway</span>
-        </div>
-        <div className="legend-item">
-            <div className="legend-color" style={{ background: '#f59e0b', borderRadius: '50%', width: '10px', height: '10px' }}></div>
-            <span>Service</span>
-        </div>
-    </div>
-
-    <div className="main-layout">
-        {/* Left Panel: Controls */}
-        <div className="panel">
-            <h3>Controls</h3>
-            <div className="buttons-row">
-                <button className="btn btn-start" onClick={() => { window.startSim(); if (typeof startSim() !== "undefined") startSim()(); else { try { eval("startSim()"); } catch(e){} } }}>▶ Start</button>
-                <button className="btn btn-pause" onClick={() => { window.pauseSim(); if (typeof pauseSim() !== "undefined") pauseSim()(); else { try { eval("pauseSim()"); } catch(e){} } }}>⏸ Pause</button>
-                <button className="btn btn-stop" onClick={() => { window.stopSim(); if (typeof stopSim() !== "undefined") stopSim()(); else { try { eval("stopSim()"); } catch(e){} } }}>⏹ Stop</button>
-            </div>
-
-            <div className="control-group">
-                <label>Simulation Speed <span className="value" id="speed-val">1.0x</span></label>
-                <input type="range" min="0.5" max="5" step="0.5" value="1" id="speed-slider"
-                    onInput={(e) => { window.event = e; try { eval(`setSpeed(this.value)`.replace(/this\.value/g, e.target.value)); } catch(e){} }} />
-            </div>
-
-            <div className="control-group">
-                <label>Spawn Rate <span className="value" id="spawn-val">0.40</span></label>
-                <input type="range" min="0.05" max="1.0" step="0.05" value="0.4" id="spawn-slider"
-                    onInput={(e) => { window.event = e; try { eval(`setSpawnRate(this.value)`.replace(/this\.value/g, e.target.value)); } catch(e){} }} />
-            </div>
-
-            <h3>Crossing Signals</h3>
-            <div id="signals-container"></div>
-
-            <div className="log-area" id="log"></div>
-        </div>
-
-        {/* Canvas */}
-        <canvas id="sim-canvas" width="1100" height="500"></canvas>
-
-        {/* Right Panel: Stats */}
-        <div className="panel">
-            <h3>Live Statistics</h3>
-            <div className="stat-row">
-                <span className="stat-label">Tick</span>
-                <span className="stat-value" id="stat-tick">0</span>
-            </div>
-            <div className="stat-row">
-                <span className="stat-label">Active Vehicles</span>
-                <span className="stat-value" id="stat-active">0</span>
-            </div>
-            <div className="stat-row">
-                <span className="stat-label">Total Spawned</span>
-                <span className="stat-value" id="stat-spawned">0</span>
-            </div>
-            <div className="stat-row">
-                <span className="stat-label">Total Passed</span>
-                <span className="stat-value" id="stat-passed">0</span>
-            </div>
-            <div className="stat-row">
-                <span className="stat-label">Avg Wait Time</span>
-                <span className="stat-value" id="stat-wait">0.0s</span>
-            </div>
-
-            <h3 style={{ marginTop: '12px' }}>Highway Stats</h3>
-            <div className="stat-row">
-                <span className="stat-label">🛣️ Spawned</span>
-                <span className="stat-value highway" id="stat-hwy-spawned">0</span>
-            </div>
-            <div className="stat-row">
-                <span className="stat-label">🛣️ Passed</span>
-                <span className="stat-value highway" id="stat-hwy-passed">0</span>
-            </div>
-            <div className="stat-row">
-                <span className="stat-label">🛣️ Avg Wait</span>
-                <span className="stat-value highway" id="stat-hwy-wait">0.0s</span>
-            </div>
-
-            <h3 style={{ marginTop: '12px' }}>Service Road Stats</h3>
-            <div className="stat-row">
-                <span className="stat-label">🔀 Spawned</span>
-                <span className="stat-value service" id="stat-svc-spawned">0</span>
-            </div>
-            <div className="stat-row">
-                <span className="stat-label">🔀 Passed</span>
-                <span className="stat-value service" id="stat-svc-passed">0</span>
-            </div>
-            <div className="stat-row">
-                <span className="stat-label">🔀 Avg Wait</span>
-                <span className="stat-value service" id="stat-svc-wait">0.0s</span>
-            </div>
-
-            <h3 style={{ marginTop: '12px' }}>Queue Lengths</h3>
-            <div id="queue-container"></div>
-        </div>
-    </div>
-
-    
-
-
-
+          <Sidewalks />
+          <Trees />
+          <Buildings />
+          <OrbitControls maxPolarAngle={Math.PI / 2} minDistance={40} maxDistance={200} />
+        </Canvas>
+      </div>
     </div>
   );
 }
