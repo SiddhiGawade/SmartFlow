@@ -35,6 +35,7 @@ export default function Problem() {
               <a href="/problem" className="nav-link active">Problem</a>
               <a href="/stage1" className="nav-link">Solution Stage 1</a>
               <a href="/stage2" className="nav-link">Solution Stage 2</a>
+              <a href="/ambulance" className="nav-link">Ambulance</a>
           </div>
       </nav>
 
