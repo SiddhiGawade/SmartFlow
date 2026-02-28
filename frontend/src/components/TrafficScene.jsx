@@ -303,66 +303,9 @@ function Trees() {
 ////////////////////////////////////////////////////
 // Main Scene
 ////////////////////////////////////////////////////
-function TrafficScene() {
-    const [view, setView] = useState("top")
-
+function TrafficScene({ view = "top" }) {
     return (
     <div style={{ width: "100%", height: "100%", position: "relative" }}>
-
-      {/* VIEW BUTTONS */}
-    <div
-    style={{
-        position: "absolute",
-        top: 80,
-        left: 80,
-        zIndex: 10,
-        display: "flex",
-        flexDirection: "column",
-        gap: "12px",
-        background: "rgba(255,255,255,0.9)",
-        padding: "14px",
-        borderRadius: "14px",
-        boxShadow: "0 8px 25px rgba(0,0,0,0.25)",
-        backdropFilter: "blur(6px)"
-
-    }}
->
-
-  <button
-    onClick={() => setView("top")}
-    style={{
-      padding: "10px 18px",
-      border: "none",
-      borderRadius: "8px",
-      fontWeight: "600",
-      fontSize: "14px",
-      cursor: "pointer",
-      background: view === "top" ? "#2563eb" : "#e5e7eb",
-      color: view === "top" ? "white" : "#222",
-      transition: "all 0.2s",
-    }}
-  >
-    Top View
-  </button>
-
-  <button
-    onClick={() => setView("side")}
-    style={{
-      padding: "10px 18px",
-      border: "none",
-      borderRadius: "8px",
-      fontWeight: "600",
-      fontSize: "14px",
-      cursor: "pointer",
-      background: view === "side" ? "#16a34a" : "#e5e7eb",
-      color: view === "side" ? "white" : "#222",
-      transition: "all 0.2s"
-    }}
-  >
-    Side View
-  </button>
-
-</div>
 
         <Canvas
             style={{ width: "100%", height: "100%", background: "#fefae0" }}
