@@ -1,99 +1,113 @@
 """
-Rule-Based AI Controller — Level 1.
-Allocates green time proportionally to queue length.
+Rule-Based AI Controller — Stage 1.
+Proportional green time allocation based on queue density.
+Includes starvation prevention and min/max constraints.
 """
 
-from typing import Dict, Any
-from simulation.road import Direction
+from typing import Dict, Any, Tuple
+from simulation.road import Direction, PHASE_NS, PHASE_EW, OPPOSITE
 from ai.base import BaseAIController
 
 
-# Constraints
-MIN_GREEN = 10  # minimum green time (ticks/seconds)
-MAX_GREEN = 60  # maximum green time
-DEFAULT_GREEN = 30
-TOTAL_CYCLE_TIME = 90  # total cycle budget in ticks
-MAX_STARVATION_CYCLES = 3  # force green if waiting this many cycles
+# ── Tuning Constants ──────────────────────────────────
+MIN_GREEN = 10          # minimum green duration (seconds/ticks)
+MAX_GREEN = 60          # maximum green duration
+DEFAULT_GREEN = 30      # fallback when no data
+CYCLE_BUDGET = 80       # total seconds to split between phases
+MAX_STARVATION = 3      # force green after this many skipped cycles
 
 
 class RuleBasedController(BaseAIController):
     """
-    Simple but effective rule-based signal controller.
+    Smart rule-based traffic signal controller.
 
-    Rules:
-    1. Green time is proportional to queue length.
-    2. Green time is clamped between MIN_GREEN and MAX_GREEN.
-    3. Starvation prevention: if any direction waits too long, force it green.
-    4. Opposite directions get green together (N+S or E+W).
+    Algorithm:
+    1. Check starvation — force green for any direction waiting too long
+    2. Sum queue lengths for NS pair and EW pair
+    3. Allocate green time proportionally (heavier pair gets more time)
+    4. Clamp between MIN_GREEN and MAX_GREEN
+    5. Return signal states for the next phase
     """
 
     def decide(self, lane_metrics: Dict[Direction, Dict[str, Any]]) -> Dict[Direction, Dict[str, Any]]:
-        # ── Step 1: Check starvation ──────────────────────
-        starved = self._check_starvation(lane_metrics)
+        """
+        Given lane metrics, decide the next signal phase and durations.
+        """
 
-        if starved:
-            return self._give_green_to(starved, lane_metrics)
+        # ── Step 1: Check for starvation ──────────────
+        starved_dir = self._check_starvation(lane_metrics)
+        if starved_dir is not None:
+            return self._build_phase(
+                self._get_pair_for(starved_dir),
+                DEFAULT_GREEN
+            )
 
-        # ── Step 2: Proportional allocation ───────────────
-        # Group into NS and EW pairs
-        ns_queue = (
+        # ── Step 2: Calculate demand per pair ─────────
+        ns_demand = (
             lane_metrics.get(Direction.NORTH, {}).get("queue_length", 0)
             + lane_metrics.get(Direction.SOUTH, {}).get("queue_length", 0)
         )
-        ew_queue = (
+        ew_demand = (
             lane_metrics.get(Direction.EAST, {}).get("queue_length", 0)
             + lane_metrics.get(Direction.WEST, {}).get("queue_length", 0)
         )
 
-        total = ns_queue + ew_queue
+        total_demand = ns_demand + ew_demand
 
-        if total == 0:
-            # No vehicles — default round-robin
-            return self._give_green_to(Direction.NORTH, lane_metrics)
+        # ── Step 3: No traffic — default round-robin ──
+        if total_demand == 0:
+            # Alternate: give green to whichever pair was RED
+            current_states = {
+                d: m.get("signal_state", "red")
+                for d, m in lane_metrics.items()
+            }
+            # Give green to the pair that was red
+            if current_states.get(Direction.NORTH) in ("green", "yellow"):
+                return self._build_phase(PHASE_EW, DEFAULT_GREEN)
+            else:
+                return self._build_phase(PHASE_NS, DEFAULT_GREEN)
 
-        # Which pair gets green?
-        if ns_queue >= ew_queue:
-            green_pair = (Direction.NORTH, Direction.SOUTH)
-            red_pair = (Direction.EAST, Direction.WEST)
-            proportion = ns_queue / total
+        # ── Step 4: Proportional allocation ───────────
+        if ns_demand >= ew_demand:
+            heavier_pair = PHASE_NS
+            proportion = ns_demand / total_demand
         else:
-            green_pair = (Direction.EAST, Direction.WEST)
-            red_pair = (Direction.NORTH, Direction.SOUTH)
-            proportion = ew_queue / total
+            heavier_pair = PHASE_EW
+            proportion = ew_demand / total_demand
 
-        green_time = int(proportion * TOTAL_CYCLE_TIME)
+        green_time = int(proportion * CYCLE_BUDGET)
         green_time = max(MIN_GREEN, min(MAX_GREEN, green_time))
 
-        result = {}
-        for d in green_pair:
-            result[d] = {"state": "green", "timer": green_time}
-        for d in red_pair:
-            result[d] = {"state": "red", "timer": 0}
+        return self._build_phase(heavier_pair, green_time)
 
-        return result
+    # ── Helpers ───────────────────────────────────────────
 
     def _check_starvation(self, lane_metrics: Dict) -> Direction | None:
         """Return a starved direction, or None."""
         for direction, metrics in lane_metrics.items():
-            if metrics.get("cycles_since_green", 0) >= MAX_STARVATION_CYCLES:
+            cycles = metrics.get("cycles_since_green", 0)
+            queue = metrics.get("queue_length", 0)
+            if cycles >= MAX_STARVATION and queue > 0:
                 return direction
         return None
 
-    def _give_green_to(self, direction: Direction, lane_metrics: Dict) -> Dict:
-        """Give green to a direction and its opposite."""
-        opposites = {
-            Direction.NORTH: Direction.SOUTH,
-            Direction.SOUTH: Direction.NORTH,
-            Direction.EAST: Direction.WEST,
-            Direction.WEST: Direction.EAST,
-        }
+    def _get_pair_for(self, direction: Direction) -> Tuple[Direction, Direction]:
+        """Get the phase pair that contains this direction."""
+        if direction in PHASE_NS:
+            return PHASE_NS
+        return PHASE_EW
 
-        green_pair = (direction, opposites[direction])
+    def _build_phase(
+        self,
+        green_pair: Tuple[Direction, Direction],
+        green_time: int,
+    ) -> Dict[Direction, Dict[str, Any]]:
+        """Build the signal output dict."""
+        result = {}
         red_pair = tuple(d for d in Direction if d not in green_pair)
 
-        result = {}
         for d in green_pair:
-            result[d] = {"state": "green", "timer": DEFAULT_GREEN}
+            result[d] = {"state": "green", "timer": green_time}
         for d in red_pair:
             result[d] = {"state": "red", "timer": 0}
 

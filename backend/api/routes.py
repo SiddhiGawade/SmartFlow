@@ -16,9 +16,12 @@ from ai.fixed_timer import FixedTimerController
 router = APIRouter()
 
 # ── Global simulation instance ────────────────────────────
-# In production you'd use dependency injection; for a simulation
-# app a module-level singleton is fine.
 engine: SimulationEngine | None = None
+
+
+def get_engine() -> SimulationEngine | None:
+    """Get the global engine instance (used by WebSocket handler)."""
+    return engine
 
 
 def _get_ai_controller(mode: str):
@@ -52,7 +55,10 @@ async def start_simulation(body: SimulationStartRequest = SimulationStartRequest
     engine.create_default_intersection()
     engine.is_running = True
 
-    return MessageResponse(message="Simulation started", status="running")
+    return MessageResponse(
+        message=f"Simulation started with AI mode: {config.ai_mode}",
+        status="running",
+    )
 
 
 @router.post("/simulation/pause", response_model=MessageResponse)
@@ -101,3 +107,13 @@ async def get_stats():
 
     state = engine.get_state()
     return state["stats"]
+
+
+@router.get("/simulation/state")
+async def get_state():
+    """Get full current simulation state (for polling instead of WebSocket)."""
+    global engine
+    if engine is None:
+        return {"message": "No simulation running", "status": "error"}
+
+    return engine.get_state()
