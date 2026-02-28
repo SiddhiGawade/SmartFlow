@@ -1,5 +1,5 @@
 """
-REST API routes for simulation control.
+REST API routes for simulation control — Stage 1 + Stage 2.
 """
 
 from fastapi import APIRouter
@@ -10,18 +10,26 @@ from models.schemas import (
     MessageResponse,
 )
 from simulation.engine import SimulationEngine, SimulationConfig
+from simulation.highway_engine import HighwaySimulationEngine, HwySimulationConfig
 from ai.rule_based import RuleBasedController
 from ai.fixed_timer import FixedTimerController
+from ai.highway_rule_based import HighwayRuleBasedController
 
 router = APIRouter()
 
-# ── Global simulation instance ────────────────────────────
+# ── Global simulation instances ───────────────────────────
 engine: SimulationEngine | None = None
+highway_engine: HighwaySimulationEngine | None = None
 
 
 def get_engine() -> SimulationEngine | None:
-    """Get the global engine instance (used by WebSocket handler)."""
+    """Get the global Stage 1 engine instance (used by WebSocket handler)."""
     return engine
+
+
+def get_highway_engine() -> HighwaySimulationEngine | None:
+    """Get the global Stage 2 engine instance (used by WebSocket handler)."""
+    return highway_engine
 
 
 def _get_ai_controller(mode: str):
@@ -33,6 +41,10 @@ def _get_ai_controller(mode: str):
     else:
         return RuleBasedController()
 
+
+# ═══════════════════════════════════════════════════════════
+#  STAGE 1 ENDPOINTS
+# ═══════════════════════════════════════════════════════════
 
 @router.post("/simulation/start", response_model=MessageResponse)
 async def start_simulation(body: SimulationStartRequest = SimulationStartRequest()):
@@ -117,3 +129,81 @@ async def get_state():
         return {"message": "No simulation running", "status": "error"}
 
     return engine.get_state()
+
+
+# ═══════════════════════════════════════════════════════════
+#  STAGE 2 ENDPOINTS (Highway + Service Roads)
+# ═══════════════════════════════════════════════════════════
+
+@router.post("/simulation/stage2/start", response_model=MessageResponse)
+async def start_highway_simulation(body: SimulationStartRequest = SimulationStartRequest()):
+    """Start a new Stage 2 highway simulation."""
+    global highway_engine
+
+    config = HwySimulationConfig()
+    if body.config:
+        if body.config.spawn_rate is not None:
+            config.highway_spawn_rate = body.config.spawn_rate
+            config.service_spawn_rate = body.config.spawn_rate * 0.5
+        if body.config.speed_multiplier is not None:
+            config.speed_multiplier = body.config.speed_multiplier
+        if body.config.ai_mode is not None:
+            config.ai_mode = body.config.ai_mode
+
+    highway_engine = HighwaySimulationEngine(config=config)
+    highway_engine.ai_controller = HighwayRuleBasedController()
+    highway_engine.create_highway_crossings()
+    highway_engine.is_running = True
+
+    return MessageResponse(
+        message=f"Stage 2 Highway simulation started",
+        status="running",
+    )
+
+
+@router.post("/simulation/stage2/pause", response_model=MessageResponse)
+async def pause_highway_simulation():
+    """Pause or resume Stage 2."""
+    global highway_engine
+    if highway_engine is None:
+        return MessageResponse(message="No highway simulation running", status="error")
+
+    highway_engine.is_running = not highway_engine.is_running
+    status = "running" if highway_engine.is_running else "paused"
+    return MessageResponse(message=f"Highway simulation {status}", status=status)
+
+
+@router.post("/simulation/stage2/stop", response_model=MessageResponse)
+async def stop_highway_simulation():
+    """Stop and reset Stage 2."""
+    global highway_engine
+    highway_engine = None
+    return MessageResponse(message="Highway simulation stopped", status="stopped")
+
+
+@router.post("/simulation/stage2/config", response_model=MessageResponse)
+async def update_highway_config(body: SimulationConfigRequest):
+    """Update Stage 2 config while running."""
+    global highway_engine
+    if highway_engine is None:
+        return MessageResponse(message="No highway simulation running", status="error")
+
+    updates = {}
+    if body.spawn_rate is not None:
+        updates["highway_spawn_rate"] = body.spawn_rate
+        updates["service_spawn_rate"] = body.spawn_rate * 0.5
+    if body.speed_multiplier is not None:
+        updates["speed_multiplier"] = body.speed_multiplier
+
+    highway_engine.update_config(**updates)
+    return MessageResponse(message="Highway configuration updated", status="ok")
+
+
+@router.get("/simulation/stage2/state")
+async def get_highway_state():
+    """Get full current Stage 2 state."""
+    global highway_engine
+    if highway_engine is None:
+        return {"message": "No highway simulation running", "status": "error"}
+
+    return highway_engine.get_state()

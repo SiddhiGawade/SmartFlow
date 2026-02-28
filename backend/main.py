@@ -13,8 +13,8 @@ from api.websocket import router as ws_router
 
 app = FastAPI(
     title="SmartFlow API",
-    description="Smart Traffic Management Optimizer — Stage 1",
-    version="0.1.0",
+    description="Smart Traffic Management Optimizer — Stage 1 + Stage 2",
+    version="0.2.0",
 )
 
 # CORS — allow frontend dev server
@@ -37,5 +37,17 @@ app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 @app.get("/")
 async def root():
-    """Serve the test frontend."""
+    """Serve the premium landing page."""
+    return FileResponse(str(STATIC_DIR / "landing.html"))
+
+
+@app.get("/stage1")
+async def stage1():
+    """Serve the Stage 1 frontend."""
     return FileResponse(str(STATIC_DIR / "index.html"))
+
+
+@app.get("/stage2")
+async def stage2():
+    """Serve the Stage 2 highway frontend."""
+    return FileResponse(str(STATIC_DIR / "stage2.html"))
