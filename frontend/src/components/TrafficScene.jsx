@@ -307,7 +307,7 @@ function TrafficScene() {
     const [view, setView] = useState("top")
 
     return (
-    <div style={{ width: "100vw", height: "100vh", position: "relative" }}>
+    <div style={{ width: "100%", height: "100%", position: "relative" }}>
 
       {/* VIEW BUTTONS */}
     <div
@@ -365,7 +365,7 @@ function TrafficScene() {
 </div>
 
         <Canvas
-            style={{ width: "100%", height: "100%" }}
+            style={{ width: "100%", height: "100%", background: "#fefae0" }}
             shadows
             camera={{ position: [0, 60, 0.01], fov: 55 }}
             >

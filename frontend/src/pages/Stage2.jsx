@@ -532,7 +532,7 @@ export default function Stage2() {
   }, []);
 
   return (
-    <>
+    <div className="stage2-container">
       
 
 
@@ -668,6 +668,6 @@ export default function Stage2() {
 
 
 
-    </>
+    </div>
   );
 }

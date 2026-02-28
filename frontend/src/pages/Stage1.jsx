@@ -4,7 +4,7 @@ import TrafficScene from '../components/TrafficScene';
 
 export default function Stage1() {
   return (
-    <>
+    <div className="stage1-container">
       {/* Navbar */}
       <nav className="navbar">
           <div className="nav-brand">
@@ -26,6 +26,6 @@ export default function Stage1() {
       <div style={{ height: "80vh", width: "100%", position: "relative" }}>
         <TrafficScene />
       </div>
-    </>
+    </div>
   );
 }
