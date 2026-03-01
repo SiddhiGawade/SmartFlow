@@ -47,7 +47,7 @@ function Ground() {
         <planeGeometry args={[40, 40]} />
         <meshStandardMaterial color="#a0a0a0" />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[60, 0.01, -40]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[60, 0.01, -35]}>
         <planeGeometry args={[40, 30]} />
         <meshStandardMaterial color="#a0a0a0" />
       </mesh>
@@ -69,7 +69,7 @@ function Ground() {
 function Highway() {
   return (
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
-      <planeGeometry args={[200, 26]} />
+      <planeGeometry args={[160, 26]} />
       <meshStandardMaterial color="#333" />
     </mesh>
   )
@@ -78,7 +78,7 @@ function Highway() {
 function CrossRoad({ x }) {
   return (
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.03, 0]}>
-      <planeGeometry args={[15, 200]} />
+      <planeGeometry args={[15, 100]} />
       <meshStandardMaterial color="#333" />
     </mesh>
   )
@@ -203,12 +203,12 @@ function HighwayLines() {
   return (
     <>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.04, 0]}>
-        <planeGeometry args={[200, 0.2]} />
+        <planeGeometry args={[160, 0.2]} />
         <meshStandardMaterial color="white" />
       </mesh>
       {crossings.map((x, i) => (
         <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.05, 0]}>
-          <planeGeometry args={[0.2, 200]} />
+          <planeGeometry args={[0.2, 100]} />
           <meshStandardMaterial color="white" />
         </mesh>
       ))}
@@ -240,6 +240,7 @@ function Vehicle({ path, speed, model, offsetDist, simulationStatus }) {
   const { scene } = useGLTF(model)
   const pathLength = useMemo(() => path.getLength(), [path])
   const currentDist = useRef(offsetDist)
+  const SAFE_DISTANCE = 6
 
   const clonedScene = useMemo(() => {
     const clone = scene.clone()
@@ -266,7 +267,7 @@ function Vehicle({ path, speed, model, offsetDist, simulationStatus }) {
     }
 
     if (currentDist.current > pathLength + 5) {
-      currentDist.current = -Math.random() * 80 - 10;
+      currentDist.current = -Math.random() * 40 - 5;
     }
     if (currentDist.current < 0) {
       if (ref.current.visible) ref.current.visible = false;
@@ -294,7 +295,7 @@ function Vehicle({ path, speed, model, offsetDist, simulationStatus }) {
   return (
     <group ref={ref} visible={false}>
       {/* Set rotation to [0, Math.PI, 0] so models face forward along the path direction */}
-      <group scale={0.06} rotation={[0, Math.PI, 0]}>
+      <group scale={0.12}>
         <primitive object={clonedScene} />
       </group>
     </group>
@@ -305,34 +306,34 @@ function TrafficSystem({ phase, simulationStatus, onDensityUpdate }) {
   const paths = useMemo(() => {
     return [
       // 0: H1 Straight (+X) - Highway Eastbound
-      createCurvePath([{ type: 'line', start: [-120, 0.4, 6.5], end: [120, 0.4, 6.5] }]),
+      createCurvePath([{ type: 'line', start: [-80, 0.4, 6.5], end: [80, 0.4, 6.5] }]),
       // 1: H2 Straight (-X) - Highway Westbound
-      createCurvePath([{ type: 'line', start: [120, 0.4, -6.5], end: [-120, 0.4, -6.5] }]),
+      createCurvePath([{ type: 'line', start: [80, 0.4, -6.5], end: [-80, 0.4, -6.5] }]),
       
       // 2: C1 to H1 Merge (from top C1, turning right/East onto Highway)
       createCurvePath([
-        { type: 'line', start: [-56.5, 0.4, -120], end: [-56.5, 0.4, -20] },
+        { type: 'line', start: [-56.5, 0.4, -80], end: [-56.5, 0.4, -20] },
         { type: 'quad', start: [-56.5, 0.4, -20], ctrl: [-56.5, 0.4, 6.5], end: [-43.5, 0.4, 6.5] },
-        { type: 'line', start: [-43.5, 0.4, 6.5], end: [120, 0.4, 6.5] }
+        { type: 'line', start: [-43.5, 0.4, 6.5], end: [80, 0.4, 6.5] }
       ]),
       // 3: C2 to H2 Merge (from bottom C2, turning left/West onto Highway)
       createCurvePath([
-        { type: 'line', start: [56.5, 0.4, 120], end: [56.5, 0.4, 20] },
+        { type: 'line', start: [56.5, 0.4, 80], end: [56.5, 0.4, 20] },
         { type: 'quad', start: [56.5, 0.4, 20], ctrl: [56.5, 0.4, -6.5], end: [43.5, 0.4, -6.5] },
-        { type: 'line', start: [43.5, 0.4, -6.5], end: [-120, 0.4, -6.5] }
+        { type: 'line', start: [43.5, 0.4, -6.5], end: [-80, 0.4, -6.5] }
       ]),
       
       // 4: H1 to C2 Exit (Highway Eastbound, turning right/South into C2)
       createCurvePath([
-        { type: 'line', start: [-120, 0.4, 6.5], end: [37, 0.4, 6.5] },
+        { type: 'line', start: [-80, 0.4, 6.5], end: [37, 0.4, 6.5] },
         { type: 'quad', start: [37, 0.4, 6.5], ctrl: [43.5, 0.4, 6.5], end: [43.5, 0.4, 20] },
         { type: 'line', start: [43.5, 0.4, 20], end: [43.5, 0.4, 120] }
       ]),
       // 5: H2 to C1 Exit (Highway Westbound, turning right/North into C1)
       createCurvePath([
-        { type: 'line', start: [120, 0.4, -6.5], end: [-37, 0.4, -6.5] },
+        { type: 'line', start: [80, 0.4, -6.5], end: [-37, 0.4, -6.5] },
         { type: 'quad', start: [-37, 0.4, -6.5], ctrl: [-43.5, 0.4, -6.5], end: [-43.5, 0.4, -20] },
-        { type: 'line', start: [-43.5, 0.4, -20], end: [-43.5, 0.4, -120] }
+        { type: 'line', start: [-43.5, 0.4, -20], end: [-43.5, 0.4, -80] }
       ])
     ];
   }, []);
@@ -355,7 +356,7 @@ function TrafficSystem({ phase, simulationStatus, onDensityUpdate }) {
         pathIndex: pIdx,
         speed: 18 + Math.random() * 8, // slightly faster
         model: models[Math.floor(Math.random() * models.length)],
-        offsetDist: -Math.random() * 200 // closer spawn queue
+        offsetDist: -Math.random() * 80 // closer spawn queue
       });
     }
     return v;
