@@ -8,7 +8,7 @@ export default function Stage1() {
   const [view, setView] = useState("top");
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [leftSidebarOpen, setLeftSidebarOpen] = useState(false);
-  const [simulationStatus, setSimulationStatus] = useState("running");
+  const [simulationStatus, setSimulationStatus] = useState("stopped");
 
   // Placeholders for traffic stats that will be updated by TrafficScene later
   const [trafficStats, setTrafficStats] = useState({

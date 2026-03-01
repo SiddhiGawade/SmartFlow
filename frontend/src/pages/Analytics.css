@@ -1,8 +1,8 @@
 .analytics-container {
     font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-    background: #0f1117;
-    /* Dark elegant theme instead of light */
-    color: #e2e8f0;
+    background: #fefae0;
+    /* Soft cream theme matching Landing page */
+    color: #283618;
     min-height: 100vh;
     width: 100%;
     display: flex;
@@ -17,34 +17,39 @@
     padding: 30px 40px;
     height: 100vh;
     overflow-y: auto;
+    transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.analytics-content.sidebar-open {
+    margin-left: 320px;
 }
 
 /* Header */
 .analytics-header {
     margin-bottom: 30px;
+    padding-left: 50px;
 }
 
 .analytics-header h1 {
-    font-size: 2.2rem;
-    color: #4ade80;
+    font-size: 1.8rem;
+    color: #283618;
     margin-bottom: 8px;
     letter-spacing: 1px;
-    text-shadow: 0 0 20px rgba(74, 222, 128, 0.2);
+    font-family: 'Outfit', sans-serif;
+    font-weight: 800;
 }
 
 .analytics-header .subtitle {
-    color: #94a3b8;
-    font-size: 1.05rem;
+    color: #606c38;
+    font-size: 0.95rem;
 }
 
 /* Glassmorphism utility */
 .glass {
-    background: rgba(30, 41, 59, 0.6);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 16px;
-    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+    background: #ffffff;
+    border: 3px solid #dda15e;
+    border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(221, 161, 94, 0.15);
 }
 
 /* Dashboard Grid */
@@ -72,38 +77,41 @@
 
 .kpi-card:hover {
     transform: translateY(-5px);
-    border-color: rgba(74, 222, 128, 0.3);
+    border-color: #bc6c25;
+    box-shadow: 0 12px 35px rgba(221, 161, 94, 0.25);
 }
 
 .kpi-icon {
-    font-size: 2.5rem;
-    background: rgba(255, 255, 255, 0.03);
-    padding: 15px;
+    font-size: 1.8rem;
+    background: #fefae0;
+    color: #bc6c25;
+    padding: 12px;
     border-radius: 12px;
+    border: 1px solid #dda15e;
 }
 
 .kpi-details h3 {
-    font-size: 1rem;
-    color: #cbd5e1;
-    font-weight: 500;
+    font-size: 0.9rem;
+    color: #606c38;
+    font-weight: 600;
     margin-bottom: 5px;
 }
 
 .kpi-value {
-    font-size: 2.8rem;
+    font-size: 1.8rem;
     font-weight: 800;
+    color: #283618;
     line-height: 1.1;
     margin-bottom: 5px;
 }
 
 .kpi-value.positive {
-    color: #4ade80;
-    text-shadow: 0 0 15px rgba(74, 222, 128, 0.3);
+    color: #22c55e;
 }
 
 .kpi-details p {
-    font-size: 0.85rem;
-    color: #64748b;
+    font-size: 0.8rem;
+    color: #432818;
 }
 
 /* Charts Section */
@@ -135,9 +143,9 @@
 }
 
 .chart-header h3 {
-    font-size: 1.2rem;
-    color: #f8fafc;
-    font-weight: 600;
+    font-size: 1.05rem;
+    color: #283618;
+    font-weight: 700;
 }
 
 .live-badge {
@@ -174,7 +182,11 @@
 /* Recharts Customization overrides */
 .recharts-cartesian-grid-horizontal line,
 .recharts-cartesian-grid-vertical line {
-    stroke: rgba(255, 255, 255, 0.1);
+    stroke: rgba(221, 161, 94, 0.3);
+}
+
+.recharts-text {
+    fill: #606c38 !important;
 }
 
 /* Radar Legend */
@@ -187,7 +199,8 @@
 
 .legend-item {
     font-size: 0.85rem;
-    color: #cbd5e1;
+    color: #432818;
+    font-weight: 600;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -201,10 +214,10 @@
 
 .dot.traditional {
     background: #e63946;
-    box-shadow: 0 0 8px #e63946;
+    box-shadow: 0 0 8px rgba(230, 57, 70, 0.4);
 }
 
 .dot.ai {
-    background: #4ade80;
-    box-shadow: 0 0 8px #4ade80;
+    background: #52b788;
+    box-shadow: 0 0 8px rgba(82, 183, 136, 0.4);
 }

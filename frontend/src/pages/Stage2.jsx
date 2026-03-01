@@ -1,8 +1,9 @@
 import React, { useState, useRef, useMemo, useEffect } from 'react';
 import './Stage2.css';
 import LeftSidebar from '../components/LeftSidebar';
+import RightSidebar from '../components/RightSidebar';
 import { Canvas, useFrame } from "@react-three/fiber";
-import { OrbitControls, useGLTF, Clone, useTexture } from "@react-three/drei";
+import { OrbitControls, useGLTF, useTexture } from "@react-three/drei";
 import * as THREE from "three";
 
 //////////////////////////////////////////////////
@@ -30,14 +31,35 @@ function Buildings() {
 }
 
 //////////////////////////////////////////////////
-// Ground
+// Ground & City Blocks
 //////////////////////////////////////////////////
 function Ground() {
   return (
-    <mesh rotation={[-Math.PI / 2, 0, 0]}>
-      <planeGeometry args={[200, 200]} />
-      <meshStandardMaterial color="#6DBF4B" />
-    </mesh>
+    <group>
+      {/* Reduced Grass Ground */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[160, 100]} />
+        <meshStandardMaterial color="#6DBF4B" />
+      </mesh>
+      
+      {/* City blocks (Concrete areas) to reduce the green visually */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-60, 0.01, -30]}>
+        <planeGeometry args={[40, 40]} />
+        <meshStandardMaterial color="#a0a0a0" />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[60, 0.01, -40]}>
+        <planeGeometry args={[40, 30]} />
+        <meshStandardMaterial color="#a0a0a0" />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-60, 0.01, 30]}>
+        <planeGeometry args={[40, 40]} />
+        <meshStandardMaterial color="#a0a0a0" />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[60, 0.01, 30]}>
+        <planeGeometry args={[40, 40]} />
+        <meshStandardMaterial color="#a0a0a0" />
+      </mesh>
+    </group>
   )
 }
 
@@ -46,7 +68,7 @@ function Ground() {
 //////////////////////////////////////////////////
 function Highway() {
   return (
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]}>
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
       <planeGeometry args={[200, 26]} />
       <meshStandardMaterial color="#333" />
     </mesh>
@@ -55,7 +77,7 @@ function Highway() {
 
 function CrossRoad({ x }) {
   return (
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.02, 0]}>
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.03, 0]}>
       <planeGeometry args={[15, 200]} />
       <meshStandardMaterial color="#333" />
     </mesh>
@@ -164,7 +186,7 @@ function TrafficSignals({ phase }) {
                     {/* Highway direction signals (East-West) */}
                     <TrafficSignal position={[x - 9, 0, -14]} rotation={[0, -Math.PI / 2, 0]} state={ewState} />
                     <TrafficSignal position={[x + 9, 0, 14]} rotation={[0, Math.PI / 2, 0]} state={ewState} />
-                    {/* Crossroad signals (North-South) */}
+                    {/* Service Road signals (North-South) */}
                     <TrafficSignal position={[x - 9, 0, 14]} rotation={[0, Math.PI, 0]} state={nsState} />
                     <TrafficSignal position={[x + 9, 0, -14]} rotation={[0, 0, 0]} state={nsState} />
                 </group>
@@ -180,12 +202,12 @@ function HighwayLines() {
   const crossings = [-50, 50]
   return (
     <>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.04, 0]}>
         <planeGeometry args={[200, 0.2]} />
         <meshStandardMaterial color="white" />
       </mesh>
       {crossings.map((x, i) => (
-        <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.04, 0]}>
+        <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.05, 0]}>
           <planeGeometry args={[0.2, 200]} />
           <meshStandardMaterial color="white" />
         </mesh>
@@ -213,7 +235,7 @@ function createCurvePath(segments) {
   return path;
 }
 
-function Vehicle({ path, speed, model, offsetDist }) {
+function Vehicle({ path, speed, model, offsetDist, simulationStatus }) {
   const ref = useRef()
   const { scene } = useGLTF(model)
   const pathLength = useMemo(() => path.getLength(), [path])
@@ -233,7 +255,15 @@ function Vehicle({ path, speed, model, offsetDist }) {
   }, [scene])
 
   useFrame((state, delta) => {
-    currentDist.current += speed * delta
+    if (simulationStatus === "stopped") {
+      if (ref.current.visible) ref.current.visible = false;
+      currentDist.current = offsetDist;
+      return;
+    }
+
+    if (simulationStatus === "running") {
+      currentDist.current += speed * delta
+    }
 
     if (currentDist.current > pathLength + 5) {
       currentDist.current = -Math.random() * 80 - 10;
@@ -263,14 +293,15 @@ function Vehicle({ path, speed, model, offsetDist }) {
 
   return (
     <group ref={ref} visible={false}>
-      <group scale={0.06} rotation={[0, Math.PI / 2, 0]}>
+      {/* Set rotation to [0, Math.PI, 0] so models face forward along the path direction */}
+      <group scale={0.06} rotation={[0, Math.PI, 0]}>
         <primitive object={clonedScene} />
       </group>
     </group>
   )
 }
 
-function TrafficSystem({ phase }) {
+function TrafficSystem({ phase, simulationStatus, onDensityUpdate }) {
   const paths = useMemo(() => {
     return [
       // 0: H1 Straight (+X) - Highway Eastbound
@@ -315,7 +346,8 @@ function TrafficSystem({ phase }) {
       "/models/Ambulance.glb",
       "/models/Convertible.glb"
     ];
-    const pathWeights = [0, 0, 0, 0, 1, 1, 1, 1, 2, 3, 4, 5];
+    // Heavy weighting towards highway straight paths (0 and 1) due to priority
+    const pathWeights = [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 3, 4, 5];
     for (let i = 0; i < 80; i++) {
       const pIdx = pathWeights[Math.floor(Math.random() * pathWeights.length)];
       v.push({
@@ -329,31 +361,83 @@ function TrafficSystem({ phase }) {
     return v;
   }, []);
 
+  useEffect(() => {
+    // Generate mock densities based on phase and time
+    const interval = setInterval(() => {
+      onDensityUpdate(
+        Math.floor(Math.random() * 3) + 1, // NS (Service Roads) Density
+        Math.floor(Math.random() * 8) + 5  // EW (Highway) Density
+      );
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [onDensityUpdate]);
+
   return (
     <group>
       {vehicles.map((v) => (
-        <Vehicle key={v.id} path={paths[v.pathIndex]} speed={v.speed} model={v.model} offsetDist={v.offsetDist} />))}
+        <Vehicle 
+          key={v.id} 
+          path={paths[v.pathIndex]} 
+          speed={v.speed} 
+          model={v.model} 
+          offsetDist={v.offsetDist} 
+          simulationStatus={simulationStatus}
+        />
+      ))}
     </group>
   );
 }
 
 export default function Stage2() {
   const [leftSidebarOpen, setLeftSidebarOpen] = useState(false);
-  const [phase, setPhase] = useState("ns");
+  const [rightSidebarOpen, setRightSidebarOpen] = useState(true);
+  const [simulationStatus, setSimulationStatus] = useState("stopped");
+  const [view, setView] = useState("top");
   
-  // Traffic Signal Timer Logic
+  const [phase, setPhase] = useState("ew");
+  const [timer, setTimer] = useState(15);
+  const [densities, setDensities] = useState({ ns: 0, ew: 0 });
+
+  // Traffic Signal Timer Logic with Priority for Highway (ew)
   useEffect(() => {
+    if (simulationStatus !== "running") return;
+    
     const interval = setInterval(() => {
-        setPhase(currentPhase => {
-            if (currentPhase === "ns") return "ns-yellow"
-            if (currentPhase === "ns-yellow") return "ew"
-            if (currentPhase === "ew") return "ew-yellow"
-            if (currentPhase === "ew-yellow") return "ns"
-            return "ns"
+        setTimer(t => {
+            if (t > 1) return t - 1
+
+            // Time reached 0, transition phase
+            setPhase(currentPhase => {
+                if (currentPhase === "ew") return "ew-yellow"
+                if (currentPhase === "ew-yellow") return "ns"
+                if (currentPhase === "ns") return "ns-yellow"
+                if (currentPhase === "ns-yellow") return "ew"
+                return "ew"
+            })
+            return 0 // will be overwritten immediately by the effect below
         })
-    }, 5000)
+    }, 1000)
+
     return () => clearInterval(interval)
-  }, [])
+  }, [simulationStatus])
+
+  // Effect to set the next timer duration when phase changes
+  useEffect(() => {
+    if (phase === "ew") {
+        setTimer(15) // Highway gets high priority (longer green)
+    } else if (phase === "ns") {
+        setTimer(4)  // Service Roads get shorter green
+    } else {
+        setTimer(3)  // Yellow lights
+    }
+  }, [phase, simulationStatus])
+
+  const trafficStats = {
+    timer,
+    phase: phase.includes("ew") ? "Highway" : "Service Roads",
+    densityNS: densities.ns,
+    densityEW: densities.ew
+  }
 
   return (
     <div className="stage2-container">
@@ -363,33 +447,52 @@ export default function Stage2() {
         activePage="stage2" 
       />
 
-      <div style={{ position: 'absolute', top: '15px', color: '#888', zIndex: 10, left: '260px' }}>
-         <p className="subtitle">Highway + Service Roads — Extended Version</p>
+      <div className="content-area">
+        <div style={{ position: 'absolute', top: '20px', left: '40px', zIndex: 10, pointerEvents: 'none' }}>
+           <h1 style={{ margin: '0 0 5px 0', fontSize: '1.6rem', color: '#4ade80', letterSpacing: '1px' }}>Solution Stage 2</h1>
+           <p className="subtitle" style={{ color: '#888', fontSize: '0.85rem', marginBottom: '15px' }}>Highway Priority & Service Roads</p>
+        </div>
+
+        {/* 3D View container */}
+        <div style={{ flex: 1, width: "100%", position: "relative" }}>
+          <Canvas style={{ background: '#fefae0', width: '100%', height: '100%' }} camera={{ position: view === "top" ? [0, 80, 80] : [60, 40, 60], fov: 50 }} shadows>
+            <ambientLight intensity={0.7} />
+            <directionalLight position={[10, 30, 20]} intensity={1} castShadow />
+            
+            <Ground />
+            
+            <group rotation={[0, 0, 0]}>
+              <Highway />
+              <CrossRoad x={-50} />
+              <CrossRoad x={50} />
+              <HighwayLines />
+              <TrafficSignals phase={phase} />
+              <TrafficSystem 
+                phase={phase} 
+                simulationStatus={simulationStatus} 
+                onDensityUpdate={(ns, ew) => setDensities({ ns, ew })}
+              />
+            </group>
+
+            <Sidewalks />
+            <Trees />
+            <Buildings />
+            <OrbitControls maxPolarAngle={Math.PI / 2} minDistance={40} maxDistance={200} />
+          </Canvas>
+        </div>
       </div>
 
-      {/* 3D View container */}
-      <div className="canvas-wrapper" style={{ width: '100vw', height: '100vh', display: 'flex', justifyContent: 'center', margin: 0, padding: 0 }}>
-        <Canvas camera={{ position: [0, 80, 80], fov: 50 }} shadows>
-          <ambientLight intensity={0.7} />
-          <directionalLight position={[10, 30, 20]} intensity={1} castShadow />
-          
-          <Ground />
-          
-          <group rotation={[0, 0, 0]}>
-            <Highway />
-            <CrossRoad x={-50} />
-            <CrossRoad x={50} />
-            <HighwayLines />
-            <TrafficSignals phase={phase} />
-            <TrafficSystem phase={phase} />
-          </group>
-
-          <Sidewalks />
-          <Trees />
-          <Buildings />
-          <OrbitControls maxPolarAngle={Math.PI / 2} minDistance={40} maxDistance={200} />
-        </Canvas>
-      </div>
+      <RightSidebar 
+        isOpen={rightSidebarOpen}
+        toggleSidebar={() => setRightSidebarOpen(!rightSidebarOpen)}
+        trafficStats={trafficStats}
+        view={view}
+        setView={setView}
+        title="Stage 2 Control"
+        simulationStatus={simulationStatus}
+        setSimulationStatus={setSimulationStatus}
+      />
     </div>
   );
 }
+

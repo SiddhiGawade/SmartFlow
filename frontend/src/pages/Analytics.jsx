@@ -63,7 +63,7 @@ export default function Analytics() {
         activePage="analytics" 
       />
 
-      <div className="analytics-content">
+      <div className={`analytics-content ${leftSidebarOpen ? 'sidebar-open' : ''}`}>
         <header className="analytics-header">
           <h1>AI Command Center</h1>
           <p className="subtitle">Real-time system analytics and traffic optimization impact</p>
@@ -129,15 +129,15 @@ export default function Analytics() {
                         <stop offset="95%" stopColor="#22c55e" stopOpacity={0}/>
                       </linearGradient>
                     </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#333" />
-                    <XAxis dataKey="time" stroke="#888" />
-                    <YAxis stroke="#888" />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#dda15e" opacity={0.3} />
+                    <XAxis dataKey="time" stroke="#432818" />
+                    <YAxis stroke="#432818" />
                     <Tooltip 
-                      contentStyle={{ backgroundColor: '#1a1d25', border: '1px solid #4ade80', borderRadius: '8px' }}
-                      itemStyle={{ color: '#fff' }}
+                      contentStyle={{ backgroundColor: '#ffffff', border: '2px solid #dda15e', borderRadius: '12px', color: '#283618' }}
+                      itemStyle={{ color: '#283618', fontWeight: 600 }}
                     />
                     <Area type="monotone" dataKey="ewDensity" name="East-West (v/h)" stroke="#f4a261" fillOpacity={1} fill="url(#colorEw)" />
-                    <Area type="monotone" dataKey="nsDensity" name="North-South (v/h)" stroke="#22c55e" fillOpacity={1} fill="url(#colorNs)" />
+                    <Area type="monotone" dataKey="nsDensity" name="North-South (v/h)" stroke="#52b788" fillOpacity={1} fill="url(#colorNs)" />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
@@ -151,14 +151,14 @@ export default function Analytics() {
               <div className="chart-wrapper">
                 <ResponsiveContainer width="100%" height="100%">
                   <RadarChart cx="50%" cy="50%" outerRadius="70%" data={efficiencyData}>
-                    <PolarGrid stroke="#444" />
-                    <PolarAngleAxis dataKey="subject" tick={{ fill: '#aaa', fontSize: 12 }} />
+                    <PolarGrid stroke="#dda15e" opacity={0.4} />
+                    <PolarAngleAxis dataKey="subject" tick={{ fill: '#432818', fontSize: 12, fontWeight: 600 }} />
                     <PolarRadiusAxis angle={30} domain={[0, 150]} tick={false} axisLine={false} />
                     <Radar name="Traditional" dataKey="A" stroke="#e63946" fill="#e63946" fillOpacity={0.3} />
-                    <Radar name="SmartFlow AI" dataKey="B" stroke="#4ade80" fill="#4ade80" fillOpacity={0.6} />
+                    <Radar name="SmartFlow AI" dataKey="B" stroke="#52b788" fill="#52b788" fillOpacity={0.6} />
                     <Tooltip 
-                      contentStyle={{ backgroundColor: '#1a1d25', border: '1px solid #333', borderRadius: '8px' }}
-                      itemStyle={{ color: '#fff' }}
+                      contentStyle={{ backgroundColor: '#ffffff', border: '2px solid #dda15e', borderRadius: '12px', color: '#283618' }}
+                      itemStyle={{ color: '#283618', fontWeight: 600 }}
                     />
                   </RadarChart>
                 </ResponsiveContainer>

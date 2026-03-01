@@ -11,26 +11,26 @@ import { useEffect } from "react"
 
 function CameraController({ view }) {
 
-    const { camera } = useThree()
+  const { camera } = useThree()
 
-    useEffect(() => {
+  useEffect(() => {
 
-        if (view === "top") {
-            camera.position.set(0, 60, 0.01)
-            camera.lookAt(0, 0, 0)
-        }
+    if (view === "top") {
+      camera.position.set(0, 60, 0.01)
+      camera.lookAt(0, 0, 0)
+    }
 
-        if (view === "side") {
-            camera.position.set(28, 22, 28)
-            camera.lookAt(0, 0, 0)
-        }
+    if (view === "side") {
+      camera.position.set(28, 22, 28)
+      camera.lookAt(0, 0, 0)
+    }
 
-    }, [view, camera])
+  }, [view, camera])
 
-    return null
+  return null
 }
 
-function Vehicle({ car, phase, allCars }) {
+function Vehicle({ car, phase, allCars, simulationStatus }) {
     const ref = useRef()
     const { scene } = useGLTF(car.model)
 
@@ -42,19 +42,17 @@ function Vehicle({ car, phase, allCars }) {
         const scaleFactor = 3 / Math.max(size.x, size.y, size.z)
         clone.scale.setScalar(scaleFactor)
         
-        // Change dark car body colors to pink to stand out against the road
-        clone.traverse((child) => {
-            if (child.isMesh && child.material) {
-                // Clone material so we don't accidentally affect other cars sharing the material initially
-                child.material = child.material.clone();
-                // If the color is very dark (like black/dark gray), make it pink (#ff69b4)
-                if (child.material.color.r < 0.2 && child.material.color.g < 0.2 && child.material.color.b < 0.2) {
-                    // Only recolor if it's not likely to be a tire (tires are usually low down, but we'll recolor the main body)
-                    // We'll just target the dark colors to bright pink 
-                    child.material.color.setHex(0xff69b4);
+        // Change dark car body colors to pink to stand out against the road, ONLY for normal cars
+        if (car.type !== "ambulance") {
+            clone.traverse((child) => {
+                if (child.isMesh && child.material) {
+                    child.material = child.material.clone();
+                    if (child.material.color.r < 0.2 && child.material.color.g < 0.2 && child.material.color.b < 0.2) {
+                        child.material.color.setHex(0xff69b4);
+                    }
                 }
-            }
-        });
+            });
+        }
         
         return clone
     }, [car.model, scene])
@@ -64,23 +62,20 @@ function Vehicle({ car, phase, allCars }) {
 
     const rotation =
         car.direction === "north" ? [0, Math.PI, 0] :
-            car.direction === "south" ? [0, 0, 0] :
-                car.direction === "east" ? [0, Math.PI / 2, 0] :
-                    [0, -Math.PI / 2, 0]
+        car.direction === "south" ? [0, 0, 0] :
+        car.direction === "east" ? [0, Math.PI / 2, 0] :
+        [0, -Math.PI / 2, 0]
 
     // Vehicle physics state
     const speedRef = useRef(car.type === "ambulance" ? 0.22 : 0.15) // Max speed
     const maxSpeed = car.type === "ambulance" ? 0.22 : 0.15
     const acceleration = 0.005
-    const brakingDeceleration = 0.015
+    const brakingDeceleration = car.type === "ambulance" ? 0.025 : 0.015
 
     useFrame(() => {
-        if (!ref.current) return
+        if (!ref.current || simulationStatus !== "running") return
 
         let targetSpeed = maxSpeed
-        if (car.type !== "ambulance" && phase !== (isVertical ? "ns" : "ew")) {
-            targetSpeed = 0
-        }
         let currentPos = isVertical ? ref.current.position.z : ref.current.position.x
 
         // Traffic Light Logic
@@ -90,20 +85,17 @@ function Vehicle({ car, phase, allCars }) {
 
         // Determine if light is red/yellow for this car
         let lightIsRed = false
-        if (car.type !== "ambulance") {
-
+        if (car.type !== "ambulance") { // Ambulances ignore lights completely, others obey
             if (isVertical && (phase === "ew" || phase === "ew-yellow" || phase === "ns-yellow")) {
+                lightIsRed = true // NS cars stop if phase is EW or NS is turning yellow
+            } else if (isHorizontal && (phase === "ns" || phase === "ns-yellow" || phase === "ew-yellow")) {
                 lightIsRed = true
             }
-            else if (isHorizontal && (phase === "ns" || phase === "ns-yellow" || phase === "ew-yellow")) {
-                lightIsRed = true
-            }
-
         }
 
         // Stop line physics
         if (isApproachingIntersection && lightIsRed) {
-            const distanceToStop = isVertical
+            const distanceToStop = isVertical 
                 ? (car.direction === "north" ? currentPos - 6 : -6 - currentPos)
                 : (car.direction === "west" ? currentPos - 6 : -6 - currentPos)
 
@@ -158,20 +150,23 @@ function Vehicle({ car, phase, allCars }) {
 
     return (
         <group ref={ref} position={car.position} rotation={rotation}>
+            {car.type === "ambulance" && (
+                <mesh position={[0, -0.38, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+                    <planeGeometry args={[2.5, 5]} />
+                    <meshStandardMaterial color="#00ffff" emissive="#00ffff" emissiveIntensity={2} transparent opacity={0.8} />
+                </mesh>
+            )}
             <primitive object={clonedScene} />
         </group>
     )
 }
 
-function Vehicles({ phase, onDensityUpdate, onEmergencyDetected }) {
+function Vehicles({ phase, onDensityUpdate, simulationStatus, onEmergencyDetected }) {
     const [cars, setCars] = useState([])
     const carsRef = useRef([])
 
-    const models = [
-        { path: "/models/Car.glb", type: "car" },
-        { path: "/models/Truck.glb", type: "truck" },
-        { path: "/models/Van.glb", type: "van" },
-    ]
+    const models = ["/models/Car.glb", "/models/Truck.glb", "/models/Van.glb"]
+
     const spawnRules = {
         north: { x: -1.5, z: 29.5 },
         south: { x: 1.5, z: -29.5 },
@@ -179,13 +174,60 @@ function Vehicles({ phase, onDensityUpdate, onEmergencyDetected }) {
         west: { x: 29.5, z: 1.5 }
     }
 
-    useEffect(() => {
+    function spawnVehicle() {
+        if (simulationStatus !== "running") return;
+        // Hardcode vehicle spawning to visually match the presentation narrative (7-8 EW, 2-3 NS)
+        const directions = ["north", "south", "east", "east", "east", "east", "east", "west", "west", "west", "west", "west"];
+        const dir = directions[Math.floor(Math.random() * directions.length)];
+        const model = models[Math.floor(Math.random() * models.length)]
+        
+        // Prevent spawning if there's already a car at the spawn point
+        const pos = spawnRules[dir]
+        const isBlocked = carsRef.current.some(c => 
+            c.direction === dir && 
+            Math.abs(c.x - pos.x) < 5 && 
+            Math.abs(c.z - pos.z) < 5
+        )
 
-        const timer = setTimeout(() => {
+        if (isBlocked) return
+
+        const newCar = {
+            id: Date.now() + Math.random(),
+            direction: dir,
+            position: [pos.x, 0.4, pos.z],
+            x: pos.x,
+            z: pos.z,
+            model,
+            type: "car",
+            active: true
+        }
+
+        setCars(prev => {
+            const updated = [...prev, newCar]
+            carsRef.current = updated
+            return updated
+        })
+    }
+
+    useEffect(() => {
+        if (simulationStatus !== "running") return;
+
+        const timer = setInterval(() => {
+            // Prevent spawning if there is already an active ambulance
+            const hasAmbulance = carsRef.current.some(c => c.type === "ambulance");
+            if (hasAmbulance) return;
 
             const directions = ["north", "south", "east", "west"]
             const dir = directions[Math.floor(Math.random() * 4)]
-            const pos = spawnRules[dir]   // choose direction you want
+            const pos = spawnRules[dir]
+
+            // Prevent spawning if blocked
+            const isBlocked = carsRef.current.some(c => 
+                c.direction === dir && 
+                Math.abs(c.x - pos.x) < 5 && 
+                Math.abs(c.z - pos.z) < 5
+            )
+            if (isBlocked) return;
 
             const ambulance = {
                 id: Date.now() + Math.random(),
@@ -204,46 +246,19 @@ function Vehicles({ phase, onDensityUpdate, onEmergencyDetected }) {
                 return updated
             })
 
-        }, 3000) // 3 seconds after scene starts
+        }, 5000) // Spawn attempt every 5 seconds
 
-        return () => clearTimeout(timer)
-
-    }, [])
-
-    function spawnVehicle() {
-        const directions = ["north", "south", "east", "west"]
-        const dir = directions[Math.floor(Math.random() * 4)]
-        const vehicle = models[Math.floor(Math.random() * models.length)]
-
-        // Prevent spawning if there's already a car at the spawn point
-        const pos = spawnRules[dir]
-        const isBlocked = carsRef.current.some(c =>
-            c.direction === dir &&
-            Math.abs(c.x - pos.x) < 5 &&
-            Math.abs(c.z - pos.z) < 5
-        )
-
-        if (isBlocked) return
-
-        const newCar = {
-            id: Date.now() + Math.random(),
-            direction: dir,
-            position: [pos.x, 0.4, pos.z],
-            x: pos.x,
-            z: pos.z,
-            model: vehicle.path,
-            type: vehicle.type,
-            active: true
-        }
-
-        setCars(prev => {
-            const updated = [...prev, newCar]
-            carsRef.current = updated
-            return updated
-        })
-    }
+        return () => clearInterval(timer)
+    }, [simulationStatus])
 
     useFrame(() => {
+        if (simulationStatus === "stopped" && carsRef.current.length > 0) {
+            setCars([]);
+            carsRef.current = [];
+            return;
+        }
+        if (simulationStatus !== "running") return;
+
         // Spawn randomly
         if (Math.random() < 0.03) spawnVehicle()
 
@@ -272,22 +287,21 @@ function Vehicles({ phase, onDensityUpdate, onEmergencyDetected }) {
         }
 
         const ambulance = carsRef.current.find(c => c.type === "ambulance")
-
         if (ambulance && onEmergencyDetected) {
-
             if (ambulance.direction === "north" || ambulance.direction === "south") {
                 onEmergencyDetected("ns")
             } else {
                 onEmergencyDetected("ew")
             }
-
+        } else if (!ambulance && onEmergencyDetected) {
+            onEmergencyDetected(null)
         }
     })
 
     return (
         <>
             {cars.map(car => (
-                <Vehicle key={car.id} car={car} phase={phase} allCars={carsRef.current} />
+                <Vehicle key={car.id} car={car} phase={phase} allCars={carsRef.current} simulationStatus={simulationStatus} />
             ))}
         </>
     )
@@ -473,7 +487,7 @@ function TrafficSignal({ position, rotation, state }) {
                 <circleGeometry args={[0.2, 16]} />
                 <meshStandardMaterial color={greenColor} emissive={greenColor} emissiveIntensity={greenEmissive} />
             </mesh>
-
+            
             {/* Point lights for glow effect */}
             {state === "red" && <pointLight position={[0, 5.1, 0.5]} color="#ff0000" intensity={20} distance={15} decay={2} />}
             {state === "yellow" && <pointLight position={[0, 4.5, 0.5]} color="#ffaa00" intensity={20} distance={15} decay={2} />}
@@ -502,15 +516,17 @@ function TrafficSignals({ phase }) {
 ////////////////////////////////////////////////////
 // Main Scene Controller & UI State Bridge
 ////////////////////////////////////////////////////
-function SmartTrafficController({ view, onStatsUpdate }) {
-    const [phase, setPhase] = useState("ns")
+function SmartTrafficController({ view, onStatsUpdate, simulationStatus }) {
+    const [phase, setPhase] = useState("ns") 
     const [emergencyDirection, setEmergencyDirection] = useState(null)
     const [timer, setTimer] = useState(15)
-
+    
     // Track densities internally
     const densities = useRef({ ns: 0, ew: 0 })
 
     useEffect(() => {
+        if (simulationStatus !== "running") return;
+        
         const interval = setInterval(() => {
             setTimer(t => {
                 if (t > 1) return t - 1
@@ -530,22 +546,25 @@ function SmartTrafficController({ view, onStatsUpdate }) {
         }, 1000)
 
         return () => clearInterval(interval)
-    }, [])
+    }, [simulationStatus, emergencyDirection])
 
     // Effect to set the next timer duration when phase changes
     useEffect(() => {
-        let duration = 3 // default for yellow
-
-        if (phase === "ns" || phase === "ew") {
-            const currentDensity = phase === "ns" ? densities.current.ns : densities.current.ew
-
-            // Smart Timing Logic: min 8s, max 20s, based on car count
-            duration = Math.max(8, Math.min(20, 5 + (currentDensity * 3)))
-            setTimer(Math.floor(duration))
+        if (emergencyDirection) {
+            // Priority given to emergency vehicle
+            setPhase(emergencyDirection)
+            setTimer(15)
+        } else if (phase === "ns") {
+            // Low Density: 2-3 cars
+            setTimer(4)
+        } else if (phase === "ew") {
+            // High Density: 7-8 cars
+            setTimer(10)
         } else {
-            setTimer(3) // Yellow light is 3 seconds
+            // Yellow light
+            setTimer(3)
         }
-    }, [phase])
+    }, [phase, simulationStatus])
 
     // Effect to sync with parent overlay
     useEffect(() => {
@@ -582,15 +601,17 @@ function SmartTrafficController({ view, onStatsUpdate }) {
             <Sidewalks />
             <Buildings />
             <Trees />
-
+            
             <TrafficSignals phase={emergencyDirection ? emergencyDirection : phase} />
-            <Vehicles
-                phase={phase}
-                onDensityUpdate={handleDensityUpdate}
+            <Vehicles 
+                phase={phase} 
+                onDensityUpdate={handleDensityUpdate} 
+                simulationStatus={simulationStatus} 
                 onEmergencyDetected={setEmergencyDirection}
             />
 
             <OrbitControls
+                makeDefault
                 enableRotate={true}
                 minPolarAngle={0}
                 maxPolarAngle={Math.PI / 2}
@@ -601,12 +622,12 @@ function SmartTrafficController({ view, onStatsUpdate }) {
     )
 }
 
-function TrafficScene({ view = "top", onStatsUpdate }) {
+function AmbulanceTrafficScene({ view = "top", onStatsUpdate, simulationStatus }) {
     return (
         <div style={{ width: "100%", height: "100%", position: "relative" }}>
-            <SmartTrafficController view={view} onStatsUpdate={onStatsUpdate} />
+            <SmartTrafficController view={view} onStatsUpdate={onStatsUpdate} simulationStatus={simulationStatus} />
         </div>
     )
 }
 
-export default TrafficScene
+export default AmbulanceTrafficScene

@@ -8,6 +8,7 @@ export default function Ambulance() {
   const [view, setView] = useState("top");
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [leftSidebarOpen, setLeftSidebarOpen] = useState(false);
+  const [simulationStatus, setSimulationStatus] = useState("stopped");
 
   // Placeholders for traffic stats that will be updated by TrafficScene later
   const [trafficStats, setTrafficStats] = useState({
@@ -27,7 +28,11 @@ export default function Ambulance() {
 
       <div className="content-area">
           <div style={{ flex: 1, width: "100%", position: "relative" }}>
-            <AmbulanceTrafficScene view={view} onStatsUpdate={setTrafficStats} />
+            <AmbulanceTrafficScene 
+                view={view} 
+                onStatsUpdate={setTrafficStats} 
+                simulationStatus={simulationStatus}
+            />
           </div>
       </div>
 
@@ -38,6 +43,8 @@ export default function Ambulance() {
         view={view}
         setView={setView}
         title="Ambulance Routing"
+        simulationStatus={simulationStatus}
+        setSimulationStatus={setSimulationStatus}
       />
     </div>
   );

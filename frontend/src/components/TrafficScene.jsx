@@ -541,6 +541,7 @@ function SmartTrafficController({ view, onStatsUpdate, simulationStatus }) {
             <Vehicles phase={phase} onDensityUpdate={handleDensityUpdate} simulationStatus={simulationStatus} />
 
             <OrbitControls
+                makeDefault
                 enableRotate={true}
                 minPolarAngle={0}
                 maxPolarAngle={Math.PI / 2}
