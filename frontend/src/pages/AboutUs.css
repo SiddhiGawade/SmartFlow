@@ -1,0 +1,171 @@
+/* Animations */
+.reveal {
+    opacity: 0;
+    transform: translateY(40px);
+    transition: all 0.8s ease-out;
+    will-change: transform, opacity;
+}
+
+.reveal.active {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* Layout */
+.about-container {
+    min-height: 100vh;
+    padding: 5rem 1.5rem;
+    background-color: #fefae0;
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    z-index: 10;
+    font-family: 'Outfit', sans-serif;
+}
+
+.about-wrapper {
+    max-width: 64rem;
+    margin: 0 auto;
+    text-align: center;
+    width: 100%;
+}
+
+.about-heading {
+    font-size: 2.25rem;
+    color: #283618;
+    font-weight: 900;
+    margin-top: 0;
+    margin-bottom: 1rem;
+    letter-spacing: 1px;
+}
+
+@media (min-width: 640px) {
+    .about-heading {
+        font-size: 2.625rem;
+    }
+}
+
+.about-description {
+    max-width: 48rem;
+    margin: 0 auto 4rem auto;
+    color: #432818;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+@media (min-width: 640px) {
+    .about-description {
+        font-size: 1.125rem;
+    }
+}
+
+.desktop-break {
+    display: none;
+}
+
+@media (min-width: 640px) {
+    .desktop-break {
+        display: block;
+    }
+}
+
+.about-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+    max-width: 48rem;
+    margin: 0 auto;
+}
+
+@media (min-width: 768px) {
+    .about-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+/* Cards */
+.about-card {
+    background-color: #45301d;
+    border-radius: 1.5rem;
+    padding: 2rem;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    transition: all 0.3s ease;
+}
+
+.about-card:hover {
+    transform: translateY(-0.5rem);
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
+}
+
+.about-avatar-wrapper {
+    width: 160px;
+    height: 160px;
+    margin: 0 auto 1.5rem auto;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 3px solid #dda15e;
+}
+
+.about-avatar {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Text inside card */
+.about-name {
+    font-size: 1.25rem;
+    color: #ffffff;
+    font-weight: 800;
+    margin-bottom: 0.5rem;
+    margin-top: 0;
+    letter-spacing: 0.5px;
+}
+
+.about-role {
+    display: block;
+    font-size: 0.875rem;
+    color: #ffe69a;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    margin-bottom: 1.5rem;
+}
+
+.about-desc {
+    font-size: 0.875rem;
+    color: #fefae0;
+    line-height: 1.625;
+    margin: 0 auto 2.5rem auto;
+    max-width: 260px;
+    opacity: 0.9;
+}
+
+/* Social links */
+.about-socials {
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+}
+
+.about-social-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    border: 1px solid rgba(254, 250, 224, 0.4);
+    color: #fefae0;
+    transition: all 0.2s ease;
+    text-decoration: none;
+    background-color: transparent;
+}
+
+.about-social-link:hover {
+    border-color: #ffe69a;
+    color: #ffe69a;
+    background-color: rgba(255, 230, 154, 0.1);
+}

@@ -33,7 +33,7 @@ export default function Landing() {
       <nav className="landing-navbar">
         <div className="landing-navbar-links">
           <a href="/">HOME</a>
-          <a href="#about">ABOUT US</a>
+          <a href="/about">ABOUT US</a>
         </div>
       </nav>
 
