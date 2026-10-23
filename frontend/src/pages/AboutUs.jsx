@@ -6,7 +6,7 @@ const team = [
   {
     name: "Siddhi Gawade",
     role: "AI & System Design",
-    desc: "Designed narrative detection pipeline and system architecture.",
+    desc: "Designed AI traffic analysis logic, dynamic signal algorithms, and backend architecture.",
     image: "/siddhi.jpeg",
     linkedin: "https://www.linkedin.com/in/siddhi-gawade/",
     github: "https://github.com/SiddhiGawade"
@@ -14,7 +14,7 @@ const team = [
   {
     name: "Sejal Dhanve",
     role: "Frontend & UX",
-    desc: "Built interactive UI and visual storytelling experience.",
+    desc: "Built the interactive React UI, real-time dashboards, and the 2D/3D canvas simulation views.",
     image: "/sejal.jpeg",
     linkedin: "https://www.linkedin.com/in/sejal-dhanve-b01882310/",
     github: "https://github.com/sejaldhanve"
@@ -52,7 +52,7 @@ export default function MeetTheTeam() {
         </h2>
 
         <p className="about-description reveal">
-          A small, focused team combining AI, market research, and design to decode how narratives <br className="desktop-break" /> move commodity markets.
+          A small, focused team building SmartFlow, an AI-powered traffic management platform <br className="desktop-break" /> that dynamically optimizes signal timings to reduce city congestion.
         </p>
 
         <div className="about-grid">

@@ -22,8 +22,8 @@ function Building({ position, height }) {
 function Buildings() {
   return (
     <>
-      <Building position={[-60, 5, -30]} height={10} />
-      <Building position={[60, 6, -40]} height={12} />
+      <Building position={[-66, 5, -30]} height={10} />
+      <Building position={[66, 6, -40]} height={12} />
       <Building position={[-70, 7, 30]} height={14} />
       <Building position={[70, 5, 40]} height={10} />
     </>
@@ -86,15 +86,16 @@ function CrossRoad({ x }) {
 
 function Sidewalks() {
   const crossings = [-50, 50];
-  const offset = 14;
+  const offsetX = 16;
+  const offsetZ = 24;
   return (
     <>
       {crossings.map((x, i) => (
         <group key={i}>
-          <mesh position={[x - offset, 0.5, -20]}><boxGeometry args={[10, 1, 10]} /><meshStandardMaterial color="#d0d0d0" /></mesh>
-          <mesh position={[x + offset, 0.5, -20]}><boxGeometry args={[10, 1, 10]} /><meshStandardMaterial color="#d0d0d0" /></mesh>
-          <mesh position={[x - offset, 0.5, 20]}><boxGeometry args={[10, 1, 10]} /><meshStandardMaterial color="#d0d0d0" /></mesh>
-          <mesh position={[x + offset, 0.5, 20]}><boxGeometry args={[10, 1, 10]} /><meshStandardMaterial color="#d0d0d0" /></mesh>
+          <mesh position={[x - offsetX, 0.5, -offsetZ]}><boxGeometry args={[10, 1, 10]} /><meshStandardMaterial color="#d0d0d0" /></mesh>
+          <mesh position={[x + offsetX, 0.5, -offsetZ]}><boxGeometry args={[10, 1, 10]} /><meshStandardMaterial color="#d0d0d0" /></mesh>
+          <mesh position={[x - offsetX, 0.5, offsetZ]}><boxGeometry args={[10, 1, 10]} /><meshStandardMaterial color="#d0d0d0" /></mesh>
+          <mesh position={[x + offsetX, 0.5, offsetZ]}><boxGeometry args={[10, 1, 10]} /><meshStandardMaterial color="#d0d0d0" /></mesh>
         </group>
       ))}
     </>
@@ -235,25 +236,32 @@ function createCurvePath(segments) {
   return path;
 }
 
-function Vehicle({ path, speed, model, offsetDist, simulationStatus }) {
+function Vehicle({ path, pathIndex, speed, model, offsetDist, simulationStatus, colorHex, phase, index, sharedState }) {
   const ref = useRef()
   const { scene } = useGLTF(model)
   const pathLength = useMemo(() => path.getLength(), [path])
   const currentDist = useRef(offsetDist)
-  const SAFE_DISTANCE = 6
+  const SAFE_DISTANCE = 18
 
   const clonedScene = useMemo(() => {
     const clone = scene.clone()
     clone.traverse((child) => {
         if (child.isMesh && child.material) {
             child.material = child.material.clone();
-            if (child.material.color.r < 0.2 && child.material.color.g < 0.2 && child.material.color.b < 0.2) {
-                child.material.color.setHex(0xff69b4); // Pink for dark cars
+            
+            const r = child.material.color.r;
+            const g = child.material.color.g;
+            const b = child.material.color.b;
+            const isDark = r < 0.25 && g < 0.25 && b < 0.25;
+            const isWhite = r > 0.8 && g > 0.8 && b > 0.8;
+            
+            if (!isDark && !isWhite) {
+                child.material.color.setHex(colorHex);
             }
         }
     });
     return clone
-  }, [scene])
+  }, [scene, colorHex])
 
   useFrame((state, delta) => {
     if (simulationStatus === "stopped") {
@@ -263,12 +271,62 @@ function Vehicle({ path, speed, model, offsetDist, simulationStatus }) {
     }
 
     if (simulationStatus === "running") {
-      currentDist.current += speed * delta
+      let canMove = true;
+      
+      // 1. Avoid overlapping vehicles
+      for (let i = 0; i < sharedState.current.length; i++) {
+        if (i !== index) {
+          const other = sharedState.current[i];
+          if (other.pathIndex === pathIndex) {
+            const distDiff = other.dist - currentDist.current;
+            if (distDiff > 0 && distDiff < SAFE_DISTANCE) {
+              canMove = false;
+              break;
+            }
+          }
+        }
+      }
+
+      // 2. Traffic Signal Compliance
+      if (canMove) {
+          const isEW = phase.includes("ew");
+          if (!isEW) {
+              if (pathIndex === 0 || pathIndex === 4) {
+                 if ((currentDist.current > 20 && currentDist.current < 28) || 
+                     (currentDist.current > 120 && currentDist.current < 128 && pathIndex === 0)) {
+                     canMove = false;
+                 }
+              }
+              if (pathIndex === 1 || pathIndex === 5) {
+                 if ((currentDist.current > 20 && currentDist.current < 28) || 
+                     (currentDist.current > 120 && currentDist.current < 128 && pathIndex === 1)) {
+                     canMove = false;
+                 }
+              }
+          }
+
+          const isNS = phase.includes("ns");
+          if (!isNS) {
+               if (pathIndex === 2 || pathIndex === 3) {
+                   if (currentDist.current > 55 && currentDist.current < 65) {
+                       canMove = false;
+                   }
+               }
+          }
+      }
+
+      if (canMove) {
+          currentDist.current += speed * delta;
+      }
     }
 
     if (currentDist.current > pathLength + 5) {
       currentDist.current = -Math.random() * 40 - 5;
     }
+
+    // Always update Shared State before any early returns to avoid phantom collisions
+    sharedState.current[index].dist = currentDist.current;
+
     if (currentDist.current < 0) {
       if (ref.current.visible) ref.current.visible = false;
       return;
@@ -344,23 +402,33 @@ function TrafficSystem({ phase, simulationStatus, onDensityUpdate }) {
       "/models/Car.glb",
       "/models/Truck.glb",
       "/models/Van.glb",
-      "/models/Ambulance.glb",
-      "/models/Convertible.glb"
+      "/models/Convertible.glb" // kept ambulance out of colors
     ];
+    const colors = [0x1e90ff, 0xff4500, 0x32cd32, 0xffd700, 0xff69b4, 0x8a2be2, 0xffffff, 0x888888, 0x222222];
+    
     // Heavy weighting towards highway straight paths (0 and 1) due to priority
     const pathWeights = [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 3, 4, 5];
+    const spawnPointers = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    
     for (let i = 0; i < 80; i++) {
       const pIdx = pathWeights[Math.floor(Math.random() * pathWeights.length)];
+      
+      // Keep a common fixed distance between all cars so they won't collide
+      spawnPointers[pIdx] -= 30; // strict 30 units spacing
+      
       v.push({
         id: i,
         pathIndex: pIdx,
-        speed: 18 + Math.random() * 8, // slightly faster
+        speed: 25, // common uniform speed for all cars
         model: models[Math.floor(Math.random() * models.length)],
-        offsetDist: -Math.random() * 80 // closer spawn queue
+        offsetDist: spawnPointers[pIdx], // use the sequentially spaced pointer
+        colorHex: colors[Math.floor(Math.random() * colors.length)]
       });
     }
     return v;
   }, []);
+
+  const sharedState = useRef(vehicles.map(v => ({ dist: v.offsetDist, pathIndex: v.pathIndex })));
 
   useEffect(() => {
     // Generate mock densities based on phase and time
@@ -375,14 +443,19 @@ function TrafficSystem({ phase, simulationStatus, onDensityUpdate }) {
 
   return (
     <group>
-      {vehicles.map((v) => (
+      {vehicles.map((v, index) => (
         <Vehicle 
           key={v.id} 
+          index={index}
           path={paths[v.pathIndex]} 
+          pathIndex={v.pathIndex}
           speed={v.speed} 
           model={v.model} 
           offsetDist={v.offsetDist} 
           simulationStatus={simulationStatus}
+          colorHex={v.colorHex}
+          phase={phase}
+          sharedState={sharedState}
         />
       ))}
     </group>
@@ -449,7 +522,7 @@ export default function Stage2() {
       />
 
       <div className="content-area">
-        <div style={{ position: 'absolute', top: '20px', left: '40px', zIndex: 10, pointerEvents: 'none' }}>
+        <div style={{ position: 'absolute', top: '20px', left: '110px', zIndex: 10, pointerEvents: 'none' }}>
            <h1 style={{ margin: '0 0 5px 0', fontSize: '1.6rem', color: '#4ade80', letterSpacing: '1px' }}>Solution Stage 2</h1>
            <p className="subtitle" style={{ color: '#888', fontSize: '0.85rem', marginBottom: '15px' }}>Highway Priority & Service Roads</p>
         </div>
