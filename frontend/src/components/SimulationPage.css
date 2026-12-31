@@ -456,6 +456,127 @@
   pointer-events: none;
 }
 
+/* ── Tour and ideas ──────────────────────────────────── */
+.tour-ring {
+  position: fixed;
+  z-index: 60;
+  border: 3px solid var(--cream);
+  border-radius: var(--radius-large);
+  box-shadow: 0 0 0 200vmax rgb(20 24 31 / 0.35);
+  pointer-events: none;
+  transition: all 0.3s;
+}
+
+.tour-card {
+  position: fixed;
+  z-index: 61;
+  width: 300px;
+  padding: var(--space-4) var(--space-5);
+  background: var(--cream);
+  border-radius: var(--radius-large);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+}
+
+.tour-card h2 {
+  margin-bottom: 4px;
+  color: var(--ink);
+  font-size: 1.15rem;
+}
+
+.tour-card p {
+  line-height: 1.45;
+}
+
+.tour-buttons {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.tour-buttons span {
+  margin-right: auto;
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+}
+
+.tour-buttons button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 999px;
+  font-weight: 700;
+}
+
+.tour-skip {
+  background: none;
+  color: var(--ink-soft);
+}
+
+.tour-next {
+  background: var(--brand);
+  color: #ffffff;
+}
+
+.suggestion {
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  border-radius: 999px;
+  animation: caption-in 0.35s ease-out;
+}
+
+.suggestion button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  background: none;
+  border: none;
+  border-radius: 999px;
+  color: var(--panel-text);
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.suggestion button:hover {
+  background: rgb(255 255 255 / 0.14);
+}
+
+.suggestion-try span {
+  color: #8ecdf7;
+}
+
+/* ── Recording mode ──────────────────────────────────── */
+.presenting:not(.pointer-active) {
+  cursor: none;
+}
+
+.presenting .dock {
+  transition: opacity 0.4s;
+}
+
+.presenting:not(.pointer-active) .dock:not(:focus-within) {
+  opacity: 0;
+}
+
+.presenting .caption {
+  max-width: 900px;
+  padding: 14px 28px;
+  font-size: 1.6rem;
+}
+
+.presenting .signal-card,
+.presenting .result-card {
+  top: var(--space-4);
+}
+
+.presenting .result-card .more {
+  display: none;
+}
+
 /* ── Names on the map ────────────────────────────────── */
 .pins {
   position: absolute;
