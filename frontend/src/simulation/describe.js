@@ -32,3 +32,20 @@ export function describeSignal(intersection, roads, aiMode) {
     ? { colour: 'yellow', short: name, timer }
     : { colour: 'red', short: 'Changing over', timer };
 }
+
+/** What the AI chose, in a few words, and the vehicles its cameras see on both roads. */
+export function describeDecision(intersection, roads) {
+  const { phase, phase_state: phaseState, reason, choice, emergency } = intersection;
+  const here = roads[phase].name;
+  const other = roads[1 - phase].name;
+  const seen = roads
+    .map(({ name, directions }) =>
+      `${directions.reduce((sum, d) => sum + intersection.seen[d], 0)} on ${name}`)
+    .join(', ');
+
+  let decision = `Keep ${here} green`;
+  if (emergency) decision = 'Ambulance first';
+  else if (phaseState !== 'green') decision = `${other} goes next`;
+  else if (choice && reason.startsWith('ai ')) decision = `${choice.seconds} s more for ${here}`;
+  return { seen, decision };
+}

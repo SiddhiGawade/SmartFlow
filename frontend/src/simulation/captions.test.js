@@ -48,6 +48,19 @@ describe('describeMoment', () => {
     assert.equal(text, 'North-South is clear, so East-West goes next.');
   });
 
+  it('tells what the AI saw and chose', () => {
+    const more = { reason: 'ai gave more time', choice: { seconds: 5, here: 6, other: 1 } };
+    assert.equal(
+      moment(more, { ai_mode: 'ai' }).text,
+      'The AI sees 6 on North-South and 1 on East-West. It adds 5 seconds.',
+    );
+    const end = { reason: 'ai chose the other road', choice: { seconds: 0, here: 1, other: 4 } };
+    assert.equal(
+      moment({ ...end, phase_state: 'yellow' }, { ai_mode: 'ai' }).text,
+      'The AI sees 1 on North-South and 4 on East-West. East-West goes next.',
+    );
+  });
+
   it('starts sentences about the highway with a capital letter', () => {
     const { text } = moment(
       { phase_state: 'all_red', reason: 'other road has waited long enough' },

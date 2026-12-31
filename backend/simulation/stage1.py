@@ -7,6 +7,7 @@ from typing import List
 from ai.adaptive import AdaptiveController
 from ai.base import SignalController
 from ai.fixed_timer import FixedTimerController
+from ai.smart import SmartController
 from simulation.engine import Engine
 from simulation.intersection import Intersection
 from simulation.road import JUNCTION_LENGTH, Approach, Lane
@@ -47,7 +48,9 @@ class Stage1Engine(Engine):
     def _make_controller(self) -> SignalController:
         if self.config.ai_mode == "fixed":
             return FixedTimerController()
-        return AdaptiveController()
+        if self.config.ai_mode == "adaptive":
+            return AdaptiveController()
+        return SmartController("junction")
 
     def update_config(self, **changes):
         super().update_config(**changes)

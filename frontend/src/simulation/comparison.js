@@ -8,11 +8,11 @@ export function addToHistory(history, { status, time, results }) {
   const last = history.at(-1);
   if (status === 'stopped' || (last && time < last.time)) return [];
   if (time === 0 || (last && time - last.time < SAMPLE_EVERY)) return history;
-  return [...history, { time, fixed: results.fixed.avg_wait, adaptive: results.adaptive.avg_wait }];
+  return [...history, { time, fixed: results.fixed.avg_wait, ai: results.ai.avg_wait }];
 }
 
-/** How much lower `adaptive` is than `fixed`, as a whole percentage. */
-export const reduction = (fixed, adaptive) => Math.round((1 - adaptive / fixed) * 100);
+/** How much lower `ai` is than `fixed`, as a whole percentage. */
+export const reduction = (fixed, ai) => Math.round((1 - ai / fixed) * 100);
 
 const AMOUNTS = ['Light', 'Normal', 'Heavy'];
 const GROUPS = [
@@ -32,7 +32,7 @@ export function groupResults(scenarios) {
       .map((s, i) => ({
         ...s,
         amount: AMOUNTS[i],
-        reduction: reduction(s.fixed.avg_wait, s.adaptive.avg_wait),
+        reduction: reduction(s.fixed.avg_wait, s.ai.avg_wait),
       })),
   }));
 }

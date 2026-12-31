@@ -9,7 +9,7 @@ import { useSimulation } from '../simulation/useSimulation.js';
 const OPTIONS = {
   map: MAPS.stage1,
   initialSettings: {
-    ai_mode: 'adaptive',
+    ai_mode: 'ai',
     traffic: 'balanced',
     spawn_rate: 0.1,
     speed_multiplier: 1,

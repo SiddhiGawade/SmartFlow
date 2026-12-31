@@ -11,8 +11,10 @@ import { Solids } from './city/solids.js';
 import { POLE_OFFSET, SIGNAL_CAMERA_HEIGHT, approaches } from './views.js';
 
 const BLUE = '#5cb8ff'; // never red, amber or green, which belong to the signals
-const NEAR = STOP_LINE + 1; // where the picture begins and ends, from the middle of the junction
-const FAR = STOP_LINE + 58;
+// What a camera sees, from the middle of the junction to the middle of a vehicle. The backend
+// counts the vehicles whose front is up to 60 metres before the stop line
+const NEAR = STOP_LINE + VEHICLE_LENGTH / 2;
+const FAR = NEAR + 60;
 const LENS = -STOP_LINE + 0.1;
 const MAX_FRAMES = 80;
 const BLINK = 1.6; // seconds
@@ -62,8 +64,9 @@ const placer = new Object3D();
 export default function SignalCameras({ map, playback, junction, labels }) {
   const cameras = useMemo(
     () =>
-      approaches(map).map(({ key, junction: place, at }) => ({
+      approaches(map).map(({ key, lane, junction: place, at }) => ({
         key,
+        direction: map.lanes[lane].signal,
         junction: place,
         pole: at(-STOP_LINE + 0.6, POLE_OFFSET),
         lens: at(LENS, POLE_OFFSET),
@@ -90,10 +93,9 @@ export default function SignalCameras({ map, playback, junction, labels }) {
     blinkMaterial.color.set(BLUE).multiplyScalar(time % BLINK < BLINK / 2 ? 1.6 : 0.2);
 
     let framed = 0;
-    watching.forEach(({ key, corners }) => {
+    watching.forEach(({ key, direction, corners }) => {
       const [x0, x1] = limits(corners.map(({ x }) => x));
       const [z0, z1] = limits(corners.map(({ z }) => z));
-      let seen = 0;
       for (const { x, z, angle } of scene?.vehicles ?? []) {
         if (x < x0 || x > x1 || z < z0 || z > z1 || framed === MAX_FRAMES) continue;
         placer.position.set(x, 0.05, z);
@@ -101,8 +103,8 @@ export default function SignalCameras({ map, playback, junction, labels }) {
         placer.updateMatrix();
         frames.current.setMatrixAt(framed, placer.matrix);
         framed += 1;
-        seen += 1;
       }
+      const seen = scene?.intersections[junction]?.seen?.[direction] ?? 0;
       const label = labels.current?.querySelector(`[data-count="${key}"]`);
       if (label && label.textContent !== String(seen)) label.textContent = seen;
     });

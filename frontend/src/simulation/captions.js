@@ -30,6 +30,14 @@ export function describeMoment(state, junction, roads) {
     return say('The ambulance is through. Normal traffic continues.');
   }
 
+  if (now.choice && now.reason.startsWith('ai ')) {
+    const { seconds: extra, here, other: there } = now.choice;
+    return say(
+      extra
+        ? `The AI sees ${here} on ${road} and ${there} on ${other}. It adds ${extra} seconds.`
+        : `The AI sees ${here} on ${road} and ${there} on ${other}. ${capital(other)} goes next.`,
+    );
+  }
   if (now.phase_state !== 'green') {
     return now.reason === 'this road is clear'
       ? say(`${road} is clear, so ${other} goes next.`)
