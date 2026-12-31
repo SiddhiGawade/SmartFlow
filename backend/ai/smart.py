@@ -9,6 +9,8 @@ seeing how long vehicles waited afterwards (training/train.py).
 The rules are never left to the AI:
   - every green has a minimum time, and nobody waits longer than the maximum time
   - a green that nobody is using ends as soon as someone waits on the other road
+  - a green stays for a vehicle that has waited long, unless someone on the other road
+    has waited longer. Otherwise the end of a long queue could miss several greens
   - if the AI gives no usable answer, the rules in ai/adaptive.py decide
 """
 
@@ -23,6 +25,7 @@ from ai.network import Network
 
 SIGHT = 60.0                # metres; the range of the cameras
 OPTIONS = (0, 2, 5, 10)     # seconds to add; 0 ends the green
+LONG_WAIT = 20.0            # seconds after which a vehicle is let through first
 
 logger = logging.getLogger(__name__)
 
@@ -81,6 +84,13 @@ class SmartController(SignalController):
             return Decision(True, "this road is clear")
         if view.green_time < view.memory.get("until", 0.0):
             return Decision(False, "ai gave more time")
+
+        here, there = (
+            max(lane.longest_wait for lane in view.look(phase))
+            for phase in (view.phase, 1 - view.phase)
+        )
+        if here >= LONG_WAIT and here > there:
+            return Decision(False, "a vehicle here has waited long")
 
         seconds = self._choose(view)
         if seconds is None:

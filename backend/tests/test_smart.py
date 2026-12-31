@@ -63,6 +63,17 @@ def test_a_green_nobody_uses_ends(make):
             assert junction.wasting < 5.5  # at most the minimum green
 
 
+def test_a_vehicle_that_has_waited_long_gets_through():
+    """Even if the AI would end every green as soon as it may."""
+    engine = with_policy(make_stage1, always(0), seed=3, spawn_rate=0.15, traffic="east_west_heavy")
+    held = 0
+    for _ in steps(engine, 600):
+        junction = engine.intersections["main"]
+        held += junction.reason == "a vehicle here has waited long"
+    assert held > 0
+    assert engine.stats()["total"].longest_wait < 120
+
+
 def test_an_answer_that_makes_no_sense_is_ignored():
     results = []
     for policy in (lambda v: [math.nan] * 4, lambda v: [1.0], None):

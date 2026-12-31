@@ -1,5 +1,6 @@
 import { Fragment } from 'react';
 
+import { shortWait } from '../simulation/comparison.js';
 import { seconds } from '../simulation/describe.js';
 
 function Bar({ kind, name, value, longest }) {
@@ -97,7 +98,7 @@ export default function PublishedResults({ groups, runs, minutes }) {
                       <th scope="row">{row.amount}</th>
                       {[row.fixed, row.best_fixed, row.adaptive, row.ai].map((result, i) => (
                         <td key={i}>
-                          {seconds(result.avg_wait)} <small>(longest {result.longest_wait} s)</small>
+                          {shortWait(result.avg_wait)} <small>(longest {result.longest_wait} s)</small>
                         </td>
                       ))}
                     </tr>

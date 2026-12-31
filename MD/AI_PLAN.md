@@ -62,16 +62,35 @@ Setting all the seconds once was worse than today's rules in every case, because
 
 ### How it learns
 
-- A small neural network, trained with reinforcement learning. It controls simulated traffic, tries choices, and is penalised for every second that vehicles wait.
+- A small neural network, trained with a form of reinforcement learning. In the simulation, the same moment is played again with each choice, and the network learns how many seconds of waiting each choice costs. This is repeated for several rounds, each time with the better network in control.
 - Training runs on this laptop. The server only runs the finished model, which is light enough for the free plan.
 
 ### Fixed rules around the AI
 
 - **A green light nobody is using ends** as soon as someone waits on the other road
 - every green lasts at least 5 s, and a waiting road gets its turn after 40 s at most
+- a vehicle that has already waited 20 s is let through before the green ends. Without this rule, the end of a long queue could miss several greens, and one vehicle in our tests waited 124 s
 - yellow for 3 s, then all red for 2 s
 - an ambulance always gets the next green
 - if the model fails, today's rules take over
+
+### Results
+
+Measured with `backend/benchmark.py`: 10 runs of 15 minutes for each case, with traffic that was not used in training. Average wait in seconds, with the longest single wait in brackets:
+
+| Traffic | Fixed timer | Rules only | AI | AI and fixed timer | AI and rules |
+|---|---|---|---|---|---|
+| Junction, equal, light | 9.7 (39) | 2.9 (23) | **2.3 (25)** | −76% | −21% |
+| Junction, equal, normal | 12.0 (56) | **5.0 (38)** | 5.1 (33) | −57% | +2% |
+| Junction, equal, heavy | 17.2 (75) | 13.1 (62) | **12.8 (66)** | −26% | −2% |
+| Junction, one busy road, light | 10.8 (43) | 2.3 (27) | **1.7 (29)** | −84% | −26% |
+| Junction, one busy road, normal | 21.1 (137) | 3.6 (44) | **3.2 (44)** | −85% | −11% |
+| Junction, one busy road, heavy | 99.6 (334) | 9.6 (78) | **9.3 (76)** | −91% | −3% |
+| Highway, light | 12.8 (54) | 5.0 (38) | **4.6 (34)** | −64% | −8% |
+| Highway, normal | 15.1 (71) | 8.3 (54) | **7.9 (47)** | −48% | −5% |
+| Highway, heavy | 20.1 (96) | 16.9 (171) | **14.3 (107)** | −29% | −15% |
+
+The AI is better than the rules in 8 of 9 cases, never more than 2% worse, and nobody waits more than 90 s at the junction. It needs about 10% more server time than the rules. Most of the gain over a fixed timer comes from looking at the road at all; the AI adds a smaller gain on top of that.
 
 ---
 
@@ -97,27 +116,27 @@ Setting all the seconds once was worse than today's rules in every case, because
 ## 5. Step-by-step plan
 
 ### A1: Cameras in the simulation
-- [ ] Controllers receive only what the camera sees: vehicles within 60 m
-- [ ] The server sends the count for each camera to the website
-- [ ] Rule: a green light nobody is using ends early
-- [ ] Run the benchmark again and publish the new numbers
+- [x] The AI receives only what the cameras see: vehicles within 60 m
+- [x] The server sends the count for each camera to the website
+- [x] Rule: a green light nobody is using ends early
+- [x] Run the benchmark again and publish the new numbers
 
 **Done when:** all tests pass, and the counts on screen always match the ones behind the decision.
 
 ### A2: Train the AI
-- [ ] `training/` folder, separate from the server code
-- [ ] Train on light to heavy, equal and uneven traffic, for the junction and the highway
-- [ ] Compare with today's rules on traffic it has never seen
+- [x] `training/` folder, separate from the server code
+- [x] Train on light to heavy, equal and uneven traffic, for the junction and the highway
+- [x] Compare with today's rules on traffic it has never seen
 
 **Done when:** the AI's average wait is never more than 5% above today's rules, it is lower in at least half of the cases, and nobody waits more than 90 s at the junction.
 
 **If it does not get there in time,** the site keeps today's rules and calls them "smart signal", not AI.
 
 ### A3: Put the AI on the site
-- [ ] Add it as a new controller, with today's rules as backup
-- [ ] Decision card from section 2
-- [ ] Analytics compares the fixed timer and the AI
-- [ ] Update the wording from section 4
+- [x] Add it as a new controller, with today's rules as backup
+- [x] Decision card from section 2
+- [x] Analytics compares the fixed timer and the AI
+- [x] Update the wording from section 4
 
 **Done when:** it runs at full speed on the live server, and every page describes it correctly.
 

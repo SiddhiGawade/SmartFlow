@@ -46,6 +46,8 @@ export function describeMoment(state, junction, roads) {
   switch (now.reason) {
     case 'other road is empty':
       return say(`Nobody is waiting on ${other}, so ${road} stays green.`);
+    case 'a vehicle here has waited long':
+      return say(`Someone on ${road} has already waited long, so it stays green.`);
     case 'vehicles still arriving':
       return say(`Vehicles are still coming on ${road}, so it stays green.`);
     default:

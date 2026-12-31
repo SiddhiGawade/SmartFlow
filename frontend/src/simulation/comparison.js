@@ -1,5 +1,7 @@
 // The live comparison and the published benchmark, prepared for the Analytics page.
 
+import { seconds } from './describe.js';
+
 export const RUN_LENGTH = 15 * 60; // simulated seconds, the same as in the benchmark
 const SAMPLE_EVERY = 5;
 
@@ -37,7 +39,10 @@ export function groupResults(scenarios) {
   }));
 }
 
-/** The smallest and largest reduction for one stage, such as "24% to 90%". */
+/** A wait that may be too short to show as a number, such as "under 0.1 s". */
+export const shortWait = (value) => (value < 0.1 ? 'under 0.1 s' : seconds(value));
+
+/** The smallest and largest reduction for one stage, such as "26% to 91%". */
 export function reductionRange(groups, stage) {
   const values = groups
     .filter((group) => group.stage === stage)

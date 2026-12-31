@@ -24,7 +24,7 @@ def ambulance_results(make_engine, mode, interval=45):
 
 @pytest.mark.parametrize("make_engine", [make_stage1, make_stage2])
 def test_ambulances_barely_wait(make_engine):
-    with_priority, _ = ambulance_results(make_engine, "adaptive")
+    with_priority, _ = ambulance_results(make_engine, "ai")
     without, _ = ambulance_results(make_engine, "fixed")
     assert all(s.passed >= 5 for s in with_priority)
     assert mean(s.avg_wait for s in with_priority) < 2
@@ -87,5 +87,5 @@ def test_only_one_ambulance_at_a_time():
 
 def test_other_traffic_is_not_starved():
     """A4: the other road used to stay red long after the ambulance had gone."""
-    _, others = ambulance_results(make_stage1, "adaptive")
+    _, others = ambulance_results(make_stage1, "ai")
     assert max(s.longest_wait for s in others) <= 90
