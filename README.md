@@ -97,6 +97,7 @@ SmartFlow/
 │   └── api/
 │       ├── routes.py            # Endpoints
 │       ├── session.py           # One private simulation per visitor
+│       ├── origins.py           # Which websites may use the server
 │       └── messages.py          # Commands the browser can send
 ├── frontend/
 │   ├── src/
@@ -177,6 +178,8 @@ Every WebSocket connection gets its own private simulation, which ends when the 
 | `WS /ws/stage2` | Highway with three service-road crossings |
 | `WS /ws/compare` | Fixed timer and adaptive signals side by side, on identical traffic |
 | `GET /health` | Server status |
+
+On Render the server accepts connections only from the live site and its Vercel previews. If the site moves to a new address, update `backend/api/origins.py`.
 
 Control it by sending JSON:
 

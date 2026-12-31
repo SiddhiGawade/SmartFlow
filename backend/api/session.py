@@ -13,6 +13,7 @@ from typing import Any, Dict
 from fastapi import WebSocket, WebSocketDisconnect
 from pydantic import ValidationError
 
+from api import origins
 from api.messages import Command
 from simulation.engine import SimulationConfig
 
@@ -26,6 +27,7 @@ MAX_RUN_TIME = 60 * 60    # seconds before a forgotten run is stopped
 
 TRY_AGAIN_LATER = 1013    # standard WebSocket close codes
 NORMAL = 1000
+NOT_ALLOWED = 1008
 
 
 class Session:
@@ -49,6 +51,10 @@ class Session:
     # ── Connection ────────────────────────────────────────
 
     async def run(self):
+        if not origins.is_allowed(self.websocket.headers.get("origin")):
+            await self.websocket.close(NOT_ALLOWED)
+            return
+
         await self.websocket.accept()
         if Session.active >= MAX_SESSIONS:
             await self._send_error("The server is busy. Please try again in a minute.")

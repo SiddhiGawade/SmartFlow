@@ -274,10 +274,12 @@ Each phase gets its own branch and is merged only when its "Done when" checks pa
 **Done when:** every number on the page can be traced to a simulation run.
 
 ### Phase 5: Deploy
-- [ ] Set the backend address as a Vercel environment variable
-- [ ] Allow only our own site to call the backend (it currently allows any site)
+- [x] Backend address: built into the site, so no Vercel setting is needed (`frontend/src/config.js`)
+- [x] Allow only our own site and its previews to use the backend, including WebSockets, which CORS settings do not cover (`backend/api/origins.py`)
 - [ ] Test on a Vercel preview, then merge to `main`
-- [ ] Test every page on the live site, including a phone and a second browser
+- [x] Test every simulation page and Analytics in Chrome, Edge, Firefox and WebKit, at phone sizes, and on slow 4G
+- [ ] Test on a real iPhone. The WebKit test browser ran at 9 to 33 frames per second on a PC, which does not show how a phone will do
+- [ ] Repeat the live check after the merge
 
 **Done when:** the live site passes the Phase 3 checks using the live backend.
 
@@ -302,7 +304,7 @@ Each phase gets its own branch and is merged only when its "Done when" checks pa
 | 1 | Is the Render account accessible? | Yes. Reuse the existing service |
 | 2 | Can we push to this GitHub repo? | Yes |
 | 3 | Two or three crossings in Stage 2? | Three, matching the original design in `2nd_stage.md` |
-| 4 | Free or paid backend hosting? | **Open.** Suggested: free while building, then consider paid around the video launch. Free Render services sleep when idle, so the first visitor waits |
+| 4 | Free or paid backend hosting? | Free. The first visitor after a quiet period waits up to a minute, and sees a message saying so |
 
 ---
 
@@ -327,6 +329,6 @@ Each phase gets its own branch and is merged only when its "Done when" checks pa
 | 2. Backend features | Done. Merged to `main`, 31 Dec 2026 (B6-B9) |
 | 3. Connect frontend | Done. Merged to `main`, 31 Dec 2026 (F1-F7, A1-A5, S1-S9, Q2) |
 | 4. Real analytics | Done. Merged to `main`, 31 Dec 2026 (N1, N2) |
-| 5. Deploy | Not started |
+| 5. Deploy | In progress |
 | 6. UI polish | Not started |
 | 7. Video | Not started |

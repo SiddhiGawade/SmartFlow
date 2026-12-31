@@ -5,6 +5,7 @@ SmartFlow Backend — FastAPI Entry Point
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from api.origins import ALLOWED_ORIGINS
 from api.routes import router
 
 app = FastAPI(
@@ -13,13 +14,10 @@ app = FastAPI(
     version="1.0.0",
 )
 
-# CORS — allow frontend dev server
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origin_regex=ALLOWED_ORIGINS,
+    allow_methods=["GET"],
 )
 
 app.include_router(router)
