@@ -52,7 +52,7 @@ export function RunControls({ simulation }) {
       ) : (
         <button
           className="control-btn btn-start"
-          onClick={start}
+          onClick={() => start()}
           disabled={status === 'running' || waiting}
         >
           {waiting ? 'Starting…' : 'Start'}

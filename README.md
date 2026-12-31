@@ -15,7 +15,7 @@ Traditional traffic signals use **fixed timers** — every direction gets the sa
 - Simulates a **4-way intersection** with vehicles spawning, moving, and queuing at signals
 - An **adaptive controller** looks at the traffic near each signal many times a second and decides when a green should end
 - A **highway with three crossings**, and **ambulance priority** at a junction
-- Supports **AI vs Fixed-Timer comparison** — watch both modes side by side to see the AI advantage
+- Supports **AI vs Fixed-Timer comparison** — run both on the same traffic, live, on the Analytics page
 - **Starvation prevention**: a road with waiting vehicles is held for at most 40 seconds before the signal starts to change
 - Real-time **3D view** with live figures, all coming from the same backend simulation
 

@@ -3,6 +3,7 @@
 import pytest
 
 from helpers import make_stage1, make_stage2, run, steps
+from simulation.comparison import Comparison
 from simulation.road import JUNCTION_LENGTH, TURN_ENTRY
 from simulation.vehicle import ACCELERATION, AMBULANCE, MAX_BRAKING, VEHICLE_LENGTH
 
@@ -180,3 +181,16 @@ def test_a_run_can_begin_with_traffic(make, seed):
         for lane in engine.lanes:
             for ahead, behind in zip(lane.vehicles, lane.vehicles[1:]):
                 assert behind.position <= ahead.rear
+
+
+def test_comparison_uses_the_same_vehicles_without_a_seed():
+    comparisons = [Comparison() for _ in range(2)]
+    for comparison in comparisons:
+        comparison.prefill()
+        for _ in range(3000):
+            comparison.step()
+        spawned = {e.stats()["total"].spawned for e in comparison.engines.values()}
+        assert len(spawned) == 1
+        waits = {e.stats()["total"].avg_wait for e in comparison.engines.values()}
+        assert len(waits) == 2  # the signals do differ
+    assert comparisons[0].config.seed != comparisons[1].config.seed
