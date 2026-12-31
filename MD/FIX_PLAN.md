@@ -312,7 +312,7 @@ Each phase gets its own branch and is merged only when its "Done when" checks pa
 |---|---|
 | Investigation and plan | Done |
 | 0. Start and safety | Done. Merged to `main` and live on Render and Vercel, 31 Dec 2026 (B1, Q1, Q3) |
-| 1. Signal logic | Done on branch `fix/phase-1-signal-logic` (B2-B5, B10, B11). Not merged yet |
+| 1. Signal logic | Done. Merged to `main`, 31 Dec 2026 (B2-B5, B10, B11) |
 | 2. Backend features | Not started |
 | 3. Connect frontend | Not started |
 | 4. Real analytics | Not started |
