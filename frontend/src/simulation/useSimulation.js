@@ -9,12 +9,16 @@ import { Roads } from './roads.js';
  * Runs a private simulation on the backend.
  *
  * `path` is the WebSocket path. `initialSettings` are sent with "start". `map` (from
- * roads.js) is needed only when the simulation is drawn.
+ * roads.js) is needed only when the simulation is drawn. `onState` is called with every
+ * update, and must be a stable function.
  *
  * Give `playback` to the 3D scene; it holds vehicle movement, which changes far too often
  * for React state. Everything else is in `state`, which is the backend's latest update.
  */
-export function useSimulation(path, { map = null, initialSettings = {}, autoStart = false } = {}) {
+export function useSimulation(
+  path,
+  { map = null, initialSettings = {}, autoStart = false, onState = null } = {},
+) {
   const [playback] = useState(() => new Playback());
   const [connection, setConnection] = useState('connecting');
   const [state, setState] = useState(null);
@@ -52,6 +56,7 @@ export function useSimulation(path, { map = null, initialSettings = {}, autoStar
           status = message.status;
           if (map) playback.push(message);
           setState(message);
+          onState?.(message);
           if (status === 'running') setStarting(false);
         } else if (message.type === 'error') {
           setNotice(message.message);
@@ -63,7 +68,7 @@ export function useSimulation(path, { map = null, initialSettings = {}, autoStar
     opened.open();
     if (firstStart.current) opened.send(firstStart.current);
     return () => opened.close();
-  }, [path, map, playback]);
+  }, [path, map, playback, onState]);
 
   const send = useCallback((command) => link.current?.send(command), []);
 
@@ -93,7 +98,7 @@ export function useSimulation(path, { map = null, initialSettings = {}, autoStar
 
   return {
     ...actions,
-    start: () => actions.start(settings),
+    start: (changes) => actions.start({ ...settings, ...changes }),
     playback,
     connection,
     state,

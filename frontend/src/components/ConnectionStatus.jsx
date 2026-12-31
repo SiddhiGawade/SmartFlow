@@ -1,3 +1,5 @@
+import './ConnectionStatus.css';
+
 const MESSAGES = {
   waking: 'Waking up the server. The first visit can take up to a minute.',
   lost: 'Connection lost. Reconnecting…',

@@ -2,6 +2,7 @@
 Fixed timer against adaptive signals, side by side on identical traffic.
 """
 
+import random
 from dataclasses import replace
 from typing import Any, Dict, Optional
 
@@ -19,6 +20,9 @@ class Comparison:
 
     def __init__(self, config: Optional[SimulationConfig] = None):
         self.config = config or SimulationConfig(spawn_rate=self.default_spawn_rate)
+        if self.config.seed is None:
+            # Both simulations need the same seed to receive the same vehicles
+            self.config = replace(self.config, seed=random.randrange(2 ** 32))
         self.engines = {
             mode: Stage1Engine(replace(self.config, ai_mode=mode)) for mode in MODES
         }

@@ -18,7 +18,7 @@ The site looks finished, but its main feature is not working yet:
 4. **The Ambulance and Stage 2 pages have logic bugs** that viewers can see.
 5. **The Analytics numbers are typed in by hand**, not measured.
 
-**Update after Phase 1:** item 1 is fixed. The new adaptive controller cuts average waiting time by **24% to 90%** compared with the 30-second fixed timer, depending on traffic (section 4).
+**Update after Phase 4:** all five are fixed. The new adaptive controller cuts average waiting time by **24% to 90%** compared with the 30-second fixed timer, depending on traffic (section 4). The rest of this section and section 3 describe the project as it was found.
 
 ---
 
@@ -266,9 +266,10 @@ Each phase gets its own branch and is merged only when its "Done when" checks pa
 **Done when:** on every page, lights, cars and panel agree; Pause freezes everything and resumes exactly; Stop resets everything.
 
 ### Phase 4: Real analytics
-- [ ] Replace typed-in figures with results from the comparison endpoint (N1, N2)
-- [ ] Remove the CO₂ figure, or calculate it from idle time and show the formula
-- [ ] Label simulated results as simulated
+- [x] Replace typed-in figures with results from the comparison endpoint (N1, N2)
+- [x] Remove the CO₂ and throughput figures, which were never measured
+- [x] Label simulated results as simulated, and explain how they were measured
+- [x] Fix the live comparison giving each signal different vehicles when no seed was set (found in testing)
 
 **Done when:** every number on the page can be traced to a simulation run.
 
@@ -325,7 +326,7 @@ Each phase gets its own branch and is merged only when its "Done when" checks pa
 | 1. Signal logic | Done. Merged to `main`, 31 Dec 2026 (B2-B5, B10, B11) |
 | 2. Backend features | Done. Merged to `main`, 31 Dec 2026 (B6-B9) |
 | 3. Connect frontend | Done. Merged to `main`, 31 Dec 2026 (F1-F7, A1-A5, S1-S9, Q2) |
-| 4. Real analytics | Not started |
+| 4. Real analytics | Done. Merged to `main`, 31 Dec 2026 (N1, N2) |
 | 5. Deploy | Not started |
 | 6. UI polish | Not started |
 | 7. Video | Not started |
