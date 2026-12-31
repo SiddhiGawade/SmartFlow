@@ -189,7 +189,7 @@ Each phase gets its own branch and is merged only when its "Done when" checks pa
 
 ### Phase 0: Make it start and make it safe
 - [x] Remove the deleted static pages from `main.py`; add a `/health` endpoint (B1)
-- [ ] Get the backend running on Render again, early, so hosting problems show up now
+- [x] Get the backend running on Render again, early, so hosting problems show up now
 - [x] Record the required Node version in `package.json` and the README
 - [x] Update vulnerable packages and retest (Q1)
 - [x] Remove leftover files after checking each one is unused (Q3)
@@ -303,7 +303,7 @@ Each phase gets its own branch and is merged only when its "Done when" checks pa
 | Phase | Status |
 |---|---|
 | Investigation and plan | Done |
-| 0. Start and safety | Code done on branch `fix/phase-0-foundation` (B1, Q1, Q3). Remaining: push, merge, and get Render running |
+| 0. Start and safety | Done. Merged to `main` and live on Render and Vercel, 31 Dec 2026 (B1, Q1, Q3) |
 | 1. Signal logic | Not started |
 | 2. Backend features | Not started |
 | 3. Connect frontend | Not started |
