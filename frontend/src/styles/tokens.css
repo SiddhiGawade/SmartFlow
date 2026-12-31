@@ -1,0 +1,37 @@
+/* Colours, spacing and fonts shared by every page. */
+:root {
+  --font: 'Outfit Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Pages */
+  --cream: #fefae0;
+  --paper: #ffffff;
+  --ink: #283618;
+  --ink-soft: #4a5230;
+  --brand: #4f772d;
+  --brand-dark: #132a13;
+  --sand: #dda15e;
+
+  /* Panels shown over the city */
+  --asphalt: #14181f;
+  --panel: rgb(20 24 31 / 0.86);
+  --panel-line: rgb(255 255 255 / 0.12);
+  --panel-text: #f5f3e7;
+  --panel-text-soft: #b9bdb0;
+
+  /* Only for signals and waiting, so that these colours always mean something */
+  --signal-red: #e63946;
+  --signal-yellow: #ffb700;
+  --signal-green: #12c052;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 40px;
+  --space-7: 64px;
+
+  --radius: 12px;
+  --radius-large: 20px;
+  --shadow: 0 10px 30px rgb(20 24 31 / 0.18);
+}

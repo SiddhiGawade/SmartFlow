@@ -1,4 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+
 import './Landing.css';
 import logo from '../assets/LOGO2.png';
 
@@ -32,8 +34,8 @@ export default function Landing() {
       {/* Centered Pill Navigation Header */}
       <nav className="landing-navbar">
         <div className="landing-navbar-links">
-          <a href="/">HOME</a>
-          <a href="/about">ABOUT US</a>
+          <Link to="/">HOME</Link>
+          <Link to="/about">ABOUT US</Link>
         </div>
       </nav>
 
@@ -41,12 +43,7 @@ export default function Landing() {
       <div className="sky">
         <h1 className="pixel-title">SmartFlow</h1>
         <p className="pixel-subtitle">Traffic Optimizer</p>
-        <button 
-          className="start-btn" 
-          onClick={() => { window.location.href = '/problem'; }}
-        >
-          START SIMULATION
-        </button>
+        <Link className="start-btn" to="/problem">START SIMULATION</Link>
       </div>
 
       <div className="cityscape"></div>

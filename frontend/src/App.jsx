@@ -1,28 +1,57 @@
-import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import Landing from './pages/Landing';
-import Problem from './pages/Problem';
-import Stage1 from './pages/Stage1';
-import Stage2 from './pages/Stage2';
-import Ambulance from './pages/Ambulance';
-import Analytics from './pages/Analytics';
-import AboutUs from './pages/AboutUs';
-import './App.css';
+import { lazy, Suspense, useEffect } from 'react';
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 
-function App() {
-  return (
-    <Router>
-      <Routes>
-        <Route path="/" element={<Landing />} />
-        <Route path="/problem" element={<Problem />} />
-        <Route path="/stage1" element={<Stage1 />} />
-        <Route path="/stage2" element={<Stage2 />} />
-        <Route path="/ambulance" element={<Ambulance />} />
-        <Route path="/analytics" element={<Analytics />} />
-        <Route path="/about" element={<AboutUs />} />
-      </Routes>
-    </Router>
-  );
+import PageErrorBoundary from './components/PageErrorBoundary.jsx';
+import Landing from './pages/Landing.jsx';
+import NotFound from './pages/NotFound.jsx';
+
+// Each of these is downloaded only when it is opened, so the first page stays light
+const Problem = lazy(() => import('./pages/Problem.jsx'));
+const Stage1 = lazy(() => import('./pages/Stage1.jsx'));
+const Stage2 = lazy(() => import('./pages/Stage2.jsx'));
+const Ambulance = lazy(() => import('./pages/Ambulance.jsx'));
+const Analytics = lazy(() => import('./pages/Analytics.jsx'));
+const AboutUs = lazy(() => import('./pages/AboutUs.jsx'));
+
+const HOME_TITLE = 'SmartFlow: traffic lights that look before they change';
+const TITLES = {
+  '/': HOME_TITLE,
+  '/problem': 'The problem | SmartFlow',
+  '/stage1': 'One smart junction | SmartFlow',
+  '/stage2': 'Highway | SmartFlow',
+  '/ambulance': 'Ambulance priority | SmartFlow',
+  '/analytics': 'Results | SmartFlow',
+  '/about': 'Team | SmartFlow',
+};
+
+/** Sets the tab title and starts every page at the top. */
+function PageChange() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    document.title = TITLES[pathname.replace(/(.)\/+$/, '$1')] ?? 'Page not found | SmartFlow';
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
 }
 
-export default App;
+export default function App() {
+  return (
+    <BrowserRouter>
+      <PageChange />
+      <PageErrorBoundary>
+        <Suspense fallback={<p className="page-message" role="status">Loading…</p>}>
+          <Routes>
+            <Route path="/" element={<Landing />} />
+            <Route path="/problem" element={<Problem />} />
+            <Route path="/stage1" element={<Stage1 />} />
+            <Route path="/stage2" element={<Stage2 />} />
+            <Route path="/ambulance" element={<Ambulance />} />
+            <Route path="/analytics" element={<Analytics />} />
+            <Route path="/about" element={<AboutUs />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Suspense>
+      </PageErrorBoundary>
+    </BrowserRouter>
+  );
+}

@@ -1,0 +1,41 @@
+.page-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: var(--space-5);
+  text-align: center;
+}
+
+.page-message h1 {
+  font-size: clamp(1.8rem, 6vw, 2.8rem);
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.page-message p {
+  max-width: 32rem;
+  color: var(--ink-soft);
+  font-size: 1.1rem;
+}
+
+.page-message-signal {
+  width: 64px;
+}
+
+.page-message-action {
+  padding: var(--space-3) var(--space-5);
+  background: var(--brand);
+  border: none;
+  border-radius: 999px;
+  color: var(--paper);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.page-message-action:hover {
+  background: var(--brand-dark);
+}

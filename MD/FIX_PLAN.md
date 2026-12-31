@@ -276,14 +276,17 @@ Each phase gets its own branch and is merged only when its "Done when" checks pa
 ### Phase 5: Deploy
 - [x] Backend address: built into the site, so no Vercel setting is needed (`frontend/src/config.js`)
 - [x] Allow only our own site and its previews to use the backend, including WebSockets, which CORS settings do not cover (`backend/api/origins.py`)
-- [ ] Test on a Vercel preview, then merge to `main`
+- [x] Merge to `main` once the automatic checks and the Vercel preview build have passed
 - [x] Test every simulation page and Analytics in Chrome, Edge, Firefox and WebKit, at phone sizes, and on slow 4G
-- [ ] Test on a real iPhone. The WebKit test browser ran at 9 to 33 frames per second on a PC, which does not show how a phone will do
-- [ ] Repeat the live check after the merge
+- [ ] Test on a real Android phone, and on an iPhone if one becomes available. The WebKit test browser ran at 9 to 33 frames per second on a PC, which does not show how a phone will do
+- [x] Repeat the live check after the merge
 
 **Done when:** the live site passes the Phase 3 checks using the live backend.
 
 ### Phase 6: UI polish
+
+Replaced by [UI_PLAN.md](UI_PLAN.md), followed by [AI_PLAN.md](AI_PLAN.md). The items below are included there.
+
 - [ ] Page title, icon and "page not found" page (Q4, Q5)
 - [ ] Faster first load by splitting the code per page (Q6)
 - [ ] Phone layout, consistent styling and clearer vehicles
@@ -329,6 +332,6 @@ Each phase gets its own branch and is merged only when its "Done when" checks pa
 | 2. Backend features | Done. Merged to `main`, 31 Dec 2026 (B6-B9) |
 | 3. Connect frontend | Done. Merged to `main`, 31 Dec 2026 (F1-F7, A1-A5, S1-S9, Q2) |
 | 4. Real analytics | Done. Merged to `main`, 31 Dec 2026 (N1, N2) |
-| 5. Deploy | In progress |
-| 6. UI polish | Not started |
+| 5. Deploy | Done. Merged to `main` and tested live, 31 Dec 2026. Real phones still to be tried |
+| 6. UI polish | Planned in [UI_PLAN.md](UI_PLAN.md) and [AI_PLAN.md](AI_PLAN.md) |
 | 7. Video | Not started |

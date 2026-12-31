@@ -1,21 +1,17 @@
 .analytics-container {
     --fixed: #e76f51;
     --adaptive: #2a78d6;
-    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
     background: #fefae0;
     color: #283618;
-    height: 100vh;
-    width: 100%;
-    overflow: hidden;
+    min-height: 100vh;
+    min-height: 100dvh;
 }
 
 .analytics-content {
     display: flex;
     flex-direction: column;
     gap: 20px;
-    height: 100%;
     padding: 20px max(40px, calc((100% - 1200px) / 2)) 40px;
-    overflow-y: auto;
     transition: padding-left 0.3s;
 }
 
@@ -32,7 +28,6 @@
 }
 
 .analytics-header h1 {
-    font-family: 'Outfit', sans-serif;
     font-size: 1.8rem;
     font-weight: 800;
 }
