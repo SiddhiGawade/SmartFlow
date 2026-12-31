@@ -90,8 +90,8 @@
     background: var(--fixed);
 }
 
-.key.adaptive,
-.bar.adaptive {
+.key.ai,
+.bar.ai {
     background: var(--adaptive);
 }
 

@@ -1,5 +1,7 @@
 // The live comparison and the published benchmark, prepared for the Analytics page.
 
+import { seconds } from './describe.js';
+
 export const RUN_LENGTH = 15 * 60; // simulated seconds, the same as in the benchmark
 const SAMPLE_EVERY = 5;
 
@@ -8,11 +10,11 @@ export function addToHistory(history, { status, time, results }) {
   const last = history.at(-1);
   if (status === 'stopped' || (last && time < last.time)) return [];
   if (time === 0 || (last && time - last.time < SAMPLE_EVERY)) return history;
-  return [...history, { time, fixed: results.fixed.avg_wait, adaptive: results.adaptive.avg_wait }];
+  return [...history, { time, fixed: results.fixed.avg_wait, ai: results.ai.avg_wait }];
 }
 
-/** How much lower `adaptive` is than `fixed`, as a whole percentage. */
-export const reduction = (fixed, adaptive) => Math.round((1 - adaptive / fixed) * 100);
+/** How much lower `ai` is than `fixed`, as a whole percentage. */
+export const reduction = (fixed, ai) => Math.round((1 - ai / fixed) * 100);
 
 const AMOUNTS = ['Light', 'Normal', 'Heavy'];
 const GROUPS = [
@@ -32,12 +34,15 @@ export function groupResults(scenarios) {
       .map((s, i) => ({
         ...s,
         amount: AMOUNTS[i],
-        reduction: reduction(s.fixed.avg_wait, s.adaptive.avg_wait),
+        reduction: reduction(s.fixed.avg_wait, s.ai.avg_wait),
       })),
   }));
 }
 
-/** The smallest and largest reduction for one stage, such as "24% to 90%". */
+/** A wait that may be too short to show as a number, such as "under 0.1 s". */
+export const shortWait = (value) => (value < 0.1 ? 'under 0.1 s' : seconds(value));
+
+/** The smallest and largest reduction for one stage, such as "26% to 91%". */
 export function reductionRange(groups, stage) {
   const values = groups
     .filter((group) => group.stage === stage)

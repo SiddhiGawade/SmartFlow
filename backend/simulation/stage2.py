@@ -7,11 +7,13 @@ signal decisions.
 """
 
 import random
-from typing import List, Optional
+from functools import partial
+from typing import Callable, List, Optional, Tuple
 
 from ai.adaptive import HIGHWAY_RULES, AdaptiveController
 from ai.base import SignalController
 from ai.fixed_timer import FIXED_HIGHWAY_GREEN, FixedTimerController
+from ai.smart import SmartController
 from simulation.engine import Engine
 from simulation.intersection import Intersection
 from simulation.road import JUNCTION_LENGTH, Approach, Lane, Turn
@@ -35,6 +37,11 @@ LEFT_TURN = {
     "highway_west": "service_south",
     "service_south": "highway_east",
 }
+
+
+def first_chosen(turns: Tuple[Turn, ...], chance: float, rng: random.Random) -> Optional[Turn]:
+    """The first turn a driver decides to take. Not a closure, so an engine can be copied."""
+    return next((turn for turn in turns if rng.random() < chance), None)
 
 
 class Stage2Engine(Engine):
@@ -67,25 +74,20 @@ class Stage2Engine(Engine):
             for i in range(CROSSINGS)
         }
 
-        def highway_turn(direction: str):
-            def choose(rng: random.Random) -> Optional[Turn]:
-                for i in range(CROSSINGS):
-                    if rng.random() < TURN_OFF_CHANCE:
-                        return Turn(stop_index(direction, i),
-                                    service[LEFT_TURN[direction], i], onto=0)
-                return None
-            return choose
+        def highway_turns(direction: str) -> Callable[[random.Random], Optional[Turn]]:
+            turns = tuple(
+                Turn(stop_index(direction, i), service[LEFT_TURN[direction], i], onto=0)
+                for i in range(CROSSINGS)
+            )
+            return partial(first_chosen, turns, TURN_OFF_CHANCE)
 
-        def service_turn(direction: str, crossing: int):
-            def choose(rng: random.Random) -> Optional[Turn]:
-                if rng.random() < TURN_ON_CHANCE:
-                    onto = LEFT_TURN[direction]
-                    return Turn(0, highway[onto], stop_index(onto, crossing))
-                return None
-            return choose
+        def service_turn(direction: str, i: int) -> Callable[[random.Random], Optional[Turn]]:
+            onto = LEFT_TURN[direction]
+            turn = Turn(0, highway[onto], stop_index(onto, i))
+            return partial(first_chosen, (turn,), TURN_ON_CHANCE)
 
         return [
-            *(Source(lane, "highway", 1.0, 35, 55, highway_turn(d))
+            *(Source(lane, "highway", 1.0, 35, 55, highway_turns(d))
               for d, lane in highway.items()),
             *(Source(lane, "service", SERVICE_TRAFFIC, 20, 40, service_turn(d, i))
               for (d, i), lane in service.items()),
@@ -94,4 +96,6 @@ class Stage2Engine(Engine):
     def _make_controller(self) -> SignalController:
         if self.config.ai_mode == "fixed":
             return FixedTimerController(FIXED_HIGHWAY_GREEN)
-        return AdaptiveController(HIGHWAY_RULES)
+        if self.config.ai_mode == "adaptive":
+            return AdaptiveController(HIGHWAY_RULES)
+        return SmartController("highway", HIGHWAY_RULES)

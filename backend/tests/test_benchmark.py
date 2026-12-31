@@ -1,4 +1,4 @@
-"""The project's main claim: adaptive signals reduce waiting."""
+"""The project's main claim: the AI signal reduces waiting."""
 
 import json
 from concurrent.futures import ProcessPoolExecutor
@@ -33,7 +33,7 @@ def results():
     jobs = [
         (controller, scenario, seed, MINUTES)
         for scenario in SCENARIOS
-        for controller in ("adaptive", STANDARD_TIMER[scenario.stage])
+        for controller in ("ai", STANDARD_TIMER[scenario.stage])
         for seed in SEEDS
     ]
     with ProcessPoolExecutor(4) as pool:
@@ -41,16 +41,16 @@ def results():
 
 
 @pytest.mark.parametrize("scenario", SCENARIOS, ids=lambda s: f"{s.stage}-{s.traffic}-{s.rate}")
-def test_adaptive_beats_the_standard_timer(results, scenario):
+def test_ai_beats_the_standard_timer(results, scenario):
     def runs(controller):
         return [results[controller, scenario, seed, MINUTES][0] for seed in SEEDS]
 
-    adaptive = mean(r.avg_wait for r in runs("adaptive"))
+    ai = mean(r.avg_wait for r in runs("ai"))
     fixed = mean(r.avg_wait for r in runs(STANDARD_TIMER[scenario.stage]))
     key = (scenario.stage, scenario.traffic, scenario.rate)
-    assert adaptive <= ALLOWED.get(key, 0.75) * fixed
+    assert ai <= ALLOWED.get(key, 0.75) * fixed
     limit = LONGEST_WAIT_EXCEPTIONS.get(key, LONGEST_WAIT_LIMIT)
-    assert max(r.longest_wait for r in runs("adaptive")) <= limit
+    assert max(r.longest_wait for r in runs("ai")) <= limit
 
 
 def test_published_results_match_the_code():
@@ -58,7 +58,7 @@ def test_published_results_match_the_code():
     published = json.loads(OUTPUT.read_text(encoding="utf-8"))
     scenario = SCENARIOS[1]
     row = published["scenarios"][1]
-    jobs = [(c, s, seed) for c, s in (("adaptive", scenario), ("adaptive", AMBULANCE_SCENARIO))
+    jobs = [(c, s, seed) for c, s in (("ai", scenario), ("ai", AMBULANCE_SCENARIO))
             for seed in ALL_SEEDS]
     with ProcessPoolExecutor(4) as pool:
         runs = list(pool.map(run_job, jobs))
@@ -66,6 +66,6 @@ def test_published_results_match_the_code():
     traffic = summarise([r[0] for r in runs[:split]])
     ambulances = summarise([r[1] for r in runs[split:]])
     # Not exact: operating systems round some calculations differently
-    assert traffic["avg_wait"] == pytest.approx(row["adaptive"]["avg_wait"], rel=0.05)
+    assert traffic["avg_wait"] == pytest.approx(row["ai"]["avg_wait"], rel=0.05)
     assert ambulances["avg_wait"] == pytest.approx(
-        published["ambulance"]["adaptive"]["avg_wait"], abs=0.2)
+        published["ambulance"]["ai"]["avg_wait"], abs=0.2)

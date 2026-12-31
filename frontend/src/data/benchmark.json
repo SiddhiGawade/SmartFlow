@@ -22,6 +22,10 @@
           10
         ]
       },
+      "ai": {
+        "avg_wait": 2.3,
+        "longest_wait": 25
+      },
       "adaptive": {
         "avg_wait": 2.9,
         "longest_wait": 23
@@ -47,6 +51,10 @@
           15
         ]
       },
+      "ai": {
+        "avg_wait": 5.1,
+        "longest_wait": 33
+      },
       "adaptive": {
         "avg_wait": 5.0,
         "longest_wait": 38
@@ -71,6 +79,10 @@
           30,
           30
         ]
+      },
+      "ai": {
+        "avg_wait": 12.8,
+        "longest_wait": 66
       },
       "adaptive": {
         "avg_wait": 13.1,
@@ -97,6 +109,10 @@
           20
         ]
       },
+      "ai": {
+        "avg_wait": 1.7,
+        "longest_wait": 29
+      },
       "adaptive": {
         "avg_wait": 2.3,
         "longest_wait": 27
@@ -121,6 +137,10 @@
           10,
           30
         ]
+      },
+      "ai": {
+        "avg_wait": 3.2,
+        "longest_wait": 44
       },
       "adaptive": {
         "avg_wait": 3.6,
@@ -147,6 +167,10 @@
           45
         ]
       },
+      "ai": {
+        "avg_wait": 9.3,
+        "longest_wait": 76
+      },
       "adaptive": {
         "avg_wait": 9.6,
         "longest_wait": 78
@@ -171,6 +195,10 @@
           30,
           10
         ]
+      },
+      "ai": {
+        "avg_wait": 4.6,
+        "longest_wait": 34
       },
       "adaptive": {
         "avg_wait": 5.0,
@@ -197,6 +225,10 @@
           10
         ]
       },
+      "ai": {
+        "avg_wait": 7.9,
+        "longest_wait": 47
+      },
       "adaptive": {
         "avg_wait": 8.3,
         "longest_wait": 54
@@ -222,6 +254,10 @@
           15
         ]
       },
+      "ai": {
+        "avg_wait": 14.3,
+        "longest_wait": 107
+      },
       "adaptive": {
         "avg_wait": 16.9,
         "longest_wait": 171
@@ -234,6 +270,10 @@
     "fixed": {
       "avg_wait": 12.8,
       "longest_wait": 42
+    },
+    "ai": {
+      "avg_wait": 0.0,
+      "longest_wait": 1
     },
     "adaptive": {
       "avg_wait": 0.1,

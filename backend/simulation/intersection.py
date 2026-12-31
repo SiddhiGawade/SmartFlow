@@ -10,10 +10,12 @@ next green, and normal control returns as soon as it has crossed the stop line.
 """
 
 import math
+from dataclasses import replace
 from enum import Enum
 from typing import Any, Dict, Optional, Tuple
 
 from ai.base import PhaseDemand, SignalController, SignalView
+from simulation.camera import CAMERA_RANGE, Camera
 from simulation.road import Approach, SignalState
 
 YELLOW_TIME = 3.0    # seconds
@@ -35,6 +37,9 @@ class Intersection:
                  approaches: Dict[str, Approach]):
         self.phases = phases                 # directions that are green together
         self.approaches = approaches         # direction -> approach
+        self.cameras = {d: Camera(approach) for d, approach in approaches.items()}
+        self.memory: Dict[str, Any] = {}     # the controller's notes about this green
+        self.choice: Optional[Dict[str, int]] = None  # the AI's latest choice about it
 
         self.phase = 0                       # index of the current phase
         self.phase_state = PhaseState.GREEN
@@ -52,23 +57,32 @@ class Intersection:
             return SignalState.RED
         return SignalState(self.phase_state.value)
 
-    def view(self) -> SignalView:
+    def view(self, sight: float = math.inf) -> SignalView:
         """What the controller is allowed to see."""
         return SignalView(
             phase=self.phase,
             green_time=self.elapsed,
             conflict_time=self.conflict_time,
-            current=self._demand(self.phase),
-            other=self._demand(1 - self.phase),
+            current=self._demand(self.phase, sight),
+            other=self._demand(1 - self.phase, sight),
+            look=self._look,
+            memory=self.memory,
         )
 
-    def _demand(self, phase: int) -> PhaseDemand:
+    def _look(self, phase: int):
+        return tuple(self.cameras[direction].picture() for direction in self.phases[phase])
+
+    def _demand(self, phase: int, sight: float) -> PhaseDemand:
         vehicles = 0
         nearest = math.inf
         for direction in self.phases[phase]:
             approach = self.approaches[direction]
-            on_road = approach.vehicles
-            vehicles += len(on_road) + len(approach.backlog)
+            if sight == math.inf:
+                on_road = approach.vehicles
+                vehicles += len(on_road) + len(approach.backlog)
+            else:
+                on_road = approach.within(sight)
+                vehicles += len(on_road)
             if on_road:
                 nearest = min(nearest, approach.stop_line - on_road[0].position)
         return PhaseDemand(vehicles, nearest)
@@ -96,11 +110,13 @@ class Intersection:
 
     def update_signals(self, dt: float, controller: SignalController):
         self.elapsed += dt
+        for camera in self.cameras.values():
+            camera.update(dt)
         self.emergency = self._find_ambulance()
         priority = self.emergency if controller.emergency_priority else None
 
         if self.phase_state == PhaseState.GREEN:
-            view = self.view()
+            view = self.view(controller.sight)
             self.conflict_time = self.conflict_time + dt if view.other.vehicles else 0.0
             if self._is_wasted(view):
                 self.wasting += dt
@@ -111,8 +127,9 @@ class Intersection:
                 switch = priority not in self.phases[self.phase]
                 self.reason = "clearing the way for an ambulance"
             else:
-                decision = controller.decide(self.view())
+                decision = controller.decide(replace(view, conflict_time=self.conflict_time))
                 switch, self.reason = decision.switch, decision.reason
+                self.choice = decision.choice or self.choice
             if switch:
                 self._enter(PhaseState.YELLOW)
         elif self.phase_state == PhaseState.YELLOW:
@@ -130,6 +147,9 @@ class Intersection:
         self.elapsed = 0.0
         self.conflict_time = 0.0
         self.wasting = 0.0
+        self.memory = {}
+        if state == PhaseState.GREEN:
+            self.choice = None
 
     # ── State snapshot ────────────────────────────────────
 
@@ -145,7 +165,7 @@ class Intersection:
         elif self.emergency is not None and controller.emergency_priority:
             time_left = None
         else:
-            time_left = controller.time_left(self.view())
+            time_left = controller.time_left(self.view(controller.sight))
 
         return {
             "phase": self.phase,
@@ -157,6 +177,8 @@ class Intersection:
             "wasting": round(self.wasting, 1),
             "wasted_green": round(self.wasted_green, 1),
             "signals": {d: self.signal_state(d).value for d in self.approaches},
+            "choice": self.choice,
+            "seen": {d: len(a.within(CAMERA_RANGE)) for d, a in self.approaches.items()},
             "queues": {
                 d: sum(v.is_waiting for v in a.vehicles) + len(a.backlog)
                 for d, a in self.approaches.items()

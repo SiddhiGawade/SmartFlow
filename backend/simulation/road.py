@@ -199,6 +199,11 @@ class Approach:
         """Vehicles on the road that have not crossed the stop line, nearest first."""
         return [v for v in self.lane.vehicles if self.start < v.position <= self.stop_line]
 
+    def within(self, distance: float) -> List[Vehicle]:
+        """The same, but only up to `distance` metres before the stop line."""
+        start = max(self.start, self.stop_line - distance)
+        return [v for v in self.lane.vehicles if start < v.position <= self.stop_line]
+
     @property
     def backlog(self) -> List[Vehicle]:
         return self.lane.backlog if self.index == 0 else []

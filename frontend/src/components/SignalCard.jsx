@@ -1,4 +1,6 @@
-import { describeSignal, waiting } from '../simulation/describe.js';
+import { BrainCircuit } from 'lucide-react';
+
+import { describeDecision, describeSignal, waiting } from '../simulation/describe.js';
 
 const LAMPS = ['red', 'yellow', 'green'];
 const LONGEST_BAR = 12; // vehicles
@@ -54,6 +56,20 @@ export function SignalNow({ state, junction, roads }) {
   );
 }
 
+/** What the AI last chose for this junction, and what its cameras see now. */
+function AiDecision({ state, junction, roads }) {
+  const now = state?.intersections[junction];
+  if (state?.ai_mode !== 'ai' || !now.seen) return null;
+  const { seen, decision } = describeDecision(now, roads);
+  return (
+    <div className="ai-decision">
+      <h2><BrainCircuit size={16} aria-hidden /> AI decision</h2>
+      <strong>{decision}</strong>
+      <span>Cameras see {seen}</span>
+    </div>
+  );
+}
+
 export default function SignalCard({ title, state, junction, roads, children }) {
   return (
     <section className="hud-card signal-card" aria-label="Signal">
@@ -62,6 +78,7 @@ export default function SignalCard({ title, state, junction, roads, children }) 
       <SignalNow state={state} junction={junction} roads={roads} />
       <h2>Vehicles waiting</h2>
       <Queues junction={state?.intersections[junction]} roads={roads} />
+      <AiDecision state={state} junction={junction} roads={roads} />
     </section>
   );
 }

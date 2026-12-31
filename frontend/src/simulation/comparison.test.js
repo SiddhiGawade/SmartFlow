@@ -10,7 +10,7 @@ const benchmark = JSON.parse(
 const update = (time, status = 'running') => ({
   time,
   status,
-  results: { fixed: { avg_wait: 10 }, adaptive: { avg_wait: 4 } },
+  results: { fixed: { avg_wait: 10 }, ai: { avg_wait: 4 } },
 });
 
 describe('published results', () => {
@@ -28,7 +28,7 @@ describe('published results', () => {
     assert.equal(reduction(10, 4), 60);
     const values = benchmark.scenarios
       .filter((s) => s.stage === 'stage1')
-      .map((s) => Math.round(100 - (100 * s.adaptive.avg_wait) / s.fixed.avg_wait));
+      .map((s) => Math.round(100 - (100 * s.ai.avg_wait) / s.fixed.avg_wait));
     assert.equal(
       reductionRange(groups, 'stage1'),
       `${Math.min(...values)}% to ${Math.max(...values)}%`,
@@ -41,11 +41,11 @@ describe('live history', () => {
     let history = [];
     for (let time = 0; time <= 60; time += 1) history = addToHistory(history, update(time));
     assert.deepEqual(history.map((point) => point.time), [1, 6, 11, 16, 21, 26, 31, 36, 41, 46, 51, 56]);
-    assert.deepEqual(history[0], { time: 1, fixed: 10, adaptive: 4 });
+    assert.deepEqual(history[0], { time: 1, fixed: 10, ai: 4 });
   });
 
   it('starts again after Stop and with a new run', () => {
-    const history = [{ time: 50, fixed: 1, adaptive: 1 }];
+    const history = [{ time: 50, fixed: 1, ai: 1 }];
     assert.deepEqual(addToHistory(history, update(0, 'stopped')), []);
     assert.deepEqual(addToHistory(history, update(1)), []);
   });

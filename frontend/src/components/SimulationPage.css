@@ -118,6 +118,32 @@
   box-shadow: 0 0 10px currentColor;
 }
 
+.ai-decision {
+  display: grid;
+  gap: 2px;
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--panel-line);
+  font-size: 0.9rem;
+}
+
+.ai-decision h2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: #8ecdf7;
+}
+
+.ai-decision strong {
+  font-size: 1rem;
+}
+
+.ai-decision span {
+  color: var(--panel-text-soft);
+  font-size: 0.85rem;
+}
+
 .queues {
   display: grid;
   gap: 8px;
