@@ -4,8 +4,26 @@ import { ROAD_HALF_WIDTH, Roads, STOP_LINE } from '../simulation/roads.js';
 
 /** Height of the camera on each signal. */
 export const SIGNAL_CAMERA_HEIGHT = 8.2;
+/** From the middle of the road to the pole of a signal. */
+export const POLE_OFFSET = ROAD_HALF_WIDTH + 1.4;
 
 const slope = (fov) => Math.tan((fov * Math.PI) / 360);
+
+/**
+ * Every lane that leads to a signal: { key, lane, junction, at }. `at(distance, offset)` is a place
+ * `distance` metres past the middle of the junction.
+ */
+export function approaches(map) {
+  const roads = new Roads(map);
+  return Object.entries(map.lanes).flatMap(([lane, { junctions }]) =>
+    junctions.map((junction) => ({
+      key: `${junction} ${lane}`,
+      lane,
+      junction,
+      at: (distance, offset) => roads.at(lane, junction, distance, offset),
+    })),
+  );
+}
 
 /** From an angle, close enough to recognise vehicles. */
 export function cityView({ city }, { x, z }, { width, height }) {
@@ -26,10 +44,9 @@ export function mapView({ halfWidth, halfDepth }, { width, height, top, bottom, 
 
 /** What the camera on a signal sees: the vehicles coming towards it. */
 export function signalView(map, junction) {
-  const roads = new Roads(map);
-  const lane = Object.keys(map.lanes).find((id) => map.lanes[id].junctions.includes(junction));
-  const pole = roads.at(lane, junction, -STOP_LINE - 0.8, ROAD_HALF_WIDTH + 1);
-  const road = roads.at(lane, junction, -STOP_LINE - 28);
+  const { at } = approaches(map).find((approach) => approach.junction === junction);
+  const pole = at(-STOP_LINE - 0.8, POLE_OFFSET - 0.4);
+  const road = at(-STOP_LINE - 28);
   return { from: [pole.x, SIGNAL_CAMERA_HEIGHT, pole.z], to: [road.x, 0, road.z] };
 }
 

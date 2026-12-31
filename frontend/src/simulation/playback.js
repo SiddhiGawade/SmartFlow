@@ -97,6 +97,7 @@ export class Playback {
       drawn.push({
         id,
         kind: now.kind ?? 'car',
+        speed: mix((before ?? now).speed, now.speed, amount),
         size: this.roads.visibility(now.lane, position),
         ...this.roads.vehicle(now.lane, position, hasTurned ? turn : null),
       });

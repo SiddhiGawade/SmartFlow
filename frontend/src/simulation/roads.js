@@ -27,6 +27,8 @@ const CROSSINGS = [-CROSSING_SPACING, 0, CROSSING_SPACING].map((x) => ({ x, z: 0
  * `lanes`: for each lane, its direction, the junctions it passes in driving order, and the
  *   name of its signal at those junctions.
  * `labels`: names to write on the map (optional).
+ * `districts`: what stands between the roads, from west to east on each side of the
+ *   east-west road, and `hospital` is the middle of the hospital.
  * `view`: how much of the map the camera shows from above, measured from the middle, and
  *   where it stands for the city view: how many metres from the junction, in which direction.
  */
@@ -36,6 +38,8 @@ export const MAPS = {
     lanes: Object.fromEntries(
       Object.keys(HEADINGS).map((d) => [d, { direction: d, signal: d, junctions: ['main'] }]),
     ),
+    districts: { north: ['offices', 'shops'], south: ['homes', 'park'] },
+    hospital: { x: 34, z: -28 },
     view: { halfWidth: 72, halfDepth: 68, city: { direction: [0.62, 0.5, 1], distance: 82 } },
   },
   stage2: {
@@ -66,6 +70,11 @@ export const MAPS = {
       x: x - 26,
       z: -13,
     })),
+    districts: {
+      north: ['homes', 'shops', 'offices', 'park'],
+      south: ['park', 'homes', 'homes', 'park'],
+    },
+    hospital: { x: 88, z: -28 },
     view: { halfWidth: 160, halfDepth: 70, city: { direction: [1, 0.5, 0.42], distance: 105 } },
   },
 };

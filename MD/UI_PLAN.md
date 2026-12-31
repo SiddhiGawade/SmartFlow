@@ -261,13 +261,18 @@ One branch per phase. Test the Vercel preview before merging, because pushing to
 **Result:** met. 47 to 60 frames per second on the test laptop with shadows and glow, and quality drops by itself on slower devices. A real phone still has to be tried.
 
 ### U4: The living city
-- [ ] Download, check and compress the models, and record each licence in `frontend/public/models/CREDITS.md`
-- [ ] Signal cameras with beam, vehicle frames and counts
-- [ ] Districts, streets, signals and people (P6)
-- [ ] New vehicles with wheels, brake lights and headlights
-- [ ] Day, evening and night
+- [x] Buildings, streets, trees and people made in code from simple shapes. Nothing was downloaded, so there are no new licences
+- [x] Signal cameras with beam, vehicle frames and counts (not on the Problem page)
+- [x] Districts, streets, signals on arms and people (P6)
+- [x] Turning wheels on the car model, brake lights, headlights, and an auto-rickshaw
+- [x] Day, evening and night, under Camera
+- [x] Fuller start: 2.5 times the normal traffic on the road when a run begins. The published results are not affected
+- [ ] Try it on a real mid-range Android phone
+- [ ] Write down where the car, van, truck and ambulance models came from, and their licences
 
 **Done when:** a screenshot from any camera looks like a city, and the frame rates are still met.
+
+**Result:** met on the laptop: 60 frames per second with all effects, after about 8 seconds of loading at 30 to 40. A phone-size window also runs smoothly, but on the laptop's graphics chip, so a real phone still has to be tried. The scene uses about 100 drawing steps, and 300,000 to 480,000 triangles at phone quality. Buses and other vehicle sizes come with A4, because the simulation gives every vehicle the same length.
 
 ### U5: Guidance
 - [ ] Captions and event cards driven by real simulation events

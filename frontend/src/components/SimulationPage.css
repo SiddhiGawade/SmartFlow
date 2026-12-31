@@ -431,7 +431,22 @@
 }
 
 /* ── Names on the map ────────────────────────────────── */
+.pins {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.pin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+}
+
 .crossing-label {
+  pointer-events: auto;
   padding: 6px 14px;
   background: var(--panel);
   border: 2px solid transparent;
@@ -446,6 +461,20 @@
   background: var(--cream);
   border-color: var(--ink);
   color: var(--ink);
+}
+
+.camera-count {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  background: var(--panel);
+  border: 1px solid #5cb8ff;
+  border-radius: 999px;
+  color: #cfe9ff;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
 }
 
 /* ── Phones ──────────────────────────────────────────── */

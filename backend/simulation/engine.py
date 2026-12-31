@@ -13,6 +13,7 @@ from simulation.spawner import Source, VehicleSpawner
 from simulation.vehicle import AMBULANCE, Vehicle
 
 AMBULANCE_SPEED = 60 / 3.6  # m/s
+PREFILL_DENSITY = 2.5  # traffic at the start of a run, compared with the rate that follows
 
 AiMode = Literal["adaptive", "fixed"]
 Traffic = Literal["balanced", "east_west_heavy", "north_south_heavy"]
@@ -127,8 +128,8 @@ class Engine:
             intersection.update_signals(dt, self.controller)
 
     def prefill(self):
-        """Begin with some traffic on the road, so viewers do not wait for the first vehicle."""
-        self.spawner.prefill(self.config.spawn_rate)
+        """Begin with a busy road, so viewers do not wait for the first vehicle."""
+        self.spawner.prefill(self.config.spawn_rate * PREFILL_DENSITY)
 
     def _record_exit(self, vehicle: Vehicle):
         if vehicle.kind == AMBULANCE:
