@@ -61,3 +61,31 @@ def test_b5_service_road_is_served_quickly_when_highway_is_quiet(seed):
     set_weight(engine, "service", 1)
     run(engine, 1200)
     assert engine.stats()["service"].avg_wait < 6
+
+
+def test_wasted_green_is_measured():
+    """An empty road with a green light counts as wasted only while others stand still."""
+    engine = make_stage1("fixed", 0.1, traffic="north_south_heavy", seed=5)
+    set_weight(engine, "east", 0)
+    set_weight(engine, "west", 0)
+    junction = engine.intersections["main"]
+
+    expected = 0.0
+    for _ in steps(engine, 300):
+        state = junction.get_state(engine.controller)
+        if state["wasting"]:
+            assert state["phase"] == 1 and state["phase_state"] == "green"
+            assert state["queues"]["north"] + state["queues"]["south"] > 0
+            expected += engine.config.tick_rate
+
+    assert expected > 60  # most of every 30 s green for the empty road
+    assert junction.wasted_green == pytest.approx(expected, abs=0.5)
+
+
+def test_adaptive_wastes_far_less_green():
+    wasted = {}
+    for mode in ("fixed", "adaptive"):
+        engine = make_stage1(mode, 0.1, traffic="north_south_heavy", seed=5)
+        run(engine, 600)
+        wasted[mode] = engine.intersections["main"].wasted_green
+    assert wasted["adaptive"] < 0.3 * wasted["fixed"]

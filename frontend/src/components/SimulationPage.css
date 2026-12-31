@@ -1,0 +1,95 @@
+.simulation-page {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    position: relative;
+    height: 100vh;
+    height: 100dvh;
+    width: 100%;
+    overflow: hidden;
+    background: #cfe6ee;
+    color: #283618;
+}
+
+.scene-area {
+    position: absolute;
+    inset: 0;
+}
+
+/* Messages shown over the scene, centred in the part the panel does not cover */
+.scene-messages {
+    position: absolute;
+    top: 24px;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 0 90px;
+    pointer-events: none;
+    z-index: 40;
+}
+
+.scene-message {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: 520px;
+    padding: 12px 20px;
+    background: #fefae0;
+    border: 2px solid #dda15e;
+    border-radius: 12px;
+    box-shadow: 0 6px 18px rgba(40, 54, 24, 0.2);
+    font-weight: 600;
+}
+
+.spinner {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    border: 3px solid #dda15e;
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.wasted-time-toast {
+    display: flex;
+    flex-direction: column;
+    padding: 10px 24px;
+    background: rgba(200, 40, 54, 0.95);
+    color: #ffffff;
+    border: 3px solid #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 10px 25px rgba(230, 57, 70, 0.4);
+    font-size: 1.15rem;
+    font-weight: 800;
+    text-align: center;
+}
+
+.wasted-time-toast span {
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+.scene-failed {
+    padding: 40vh 24px 0;
+    text-align: center;
+    font-weight: 600;
+}
+
+.scene-label {
+    padding: 2px 10px;
+    background: rgba(40, 54, 24, 0.8);
+    color: #ffffff;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+    pointer-events: none;
+    user-select: none;
+}

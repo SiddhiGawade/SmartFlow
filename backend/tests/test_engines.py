@@ -163,3 +163,20 @@ def test_turning_vehicle_leaves_room_for_the_one_behind():
                 rear = lane.stop_lines[turn.at] + v.position - turn.start - VEHICLE_LENGTH
                 behind = [o for o in lane.vehicles if o.position <= rear + VEHICLE_LENGTH]
                 assert all(o.position <= rear + 1e-6 for o in behind)
+
+
+@pytest.mark.parametrize("make", [make_stage1, make_stage2])
+@pytest.mark.parametrize("seed", range(5))
+def test_a_run_can_begin_with_traffic(make, seed):
+    engine = make(seed=seed)
+    engine.prefill()
+    assert engine.active_vehicles()
+    for lane in engine.lanes:
+        for ahead, behind in zip(lane.vehicles, lane.vehicles[1:]):
+            assert behind.position <= ahead.rear - 15
+    # It is moving traffic: nobody has waited, and nobody has to brake hard at once
+    assert engine.stats()["total"].avg_wait == 0
+    for _ in steps(engine, 60):
+        for lane in engine.lanes:
+            for ahead, behind in zip(lane.vehicles, lane.vehicles[1:]):
+                assert behind.position <= ahead.rear

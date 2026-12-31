@@ -13,10 +13,11 @@ Traditional traffic signals use **fixed timers** — every direction gets the sa
 ## 🎯 What It Does
 
 - Simulates a **4-way intersection** with vehicles spawning, moving, and queuing at signals
-- An **AI engine** analyzes vehicle density per lane every tick and decides optimal green durations
+- An **adaptive controller** looks at the traffic near each signal many times a second and decides when a green should end
+- A **highway with three crossings**, and **ambulance priority** at a junction
 - Supports **AI vs Fixed-Timer comparison** — watch both modes side by side to see the AI advantage
 - **Starvation prevention**: a road with waiting vehicles is held for at most 40 seconds before the signal starts to change
-- Real-time **2D Canvas visualization** with live stats dashboard
+- Real-time **3D view** with live figures, all coming from the same backend simulation
 
 ---
 
@@ -26,11 +27,11 @@ Traditional traffic signals use **fixed timers** — every direction gets the sa
 ┌──────────────────────────────────────────────────────┐
 │                     Frontend (React)                 │
 │  ┌────────────┐  ┌────────────┐  ┌────────────────┐ │
-│  │ 2D Canvas  │  │ Controls & │  │  Stats / Charts│ │
+│  │ 3D scene   │  │ Controls & │  │  Stats / Charts│ │
 │  │ Simulation │  │  Settings  │  │  Dashboard     │ │
 │  └─────┬──────┘  └─────┬──────┘  └───────┬────────┘ │
 │        └───────────┬────┘─────────────────┘          │
-│                    │  WebSocket / REST                │
+│                    │  WebSocket                       │
 ├────────────────────┼─────────────────────────────────┤
 │                    ▼                                  │
 │            Backend (FastAPI - Python)                 │
@@ -49,10 +50,10 @@ Traditional traffic signals use **fixed timers** — every direction gets the sa
 | Layer | Technology | Why |
 |---|---|---|
 | **Frontend** | React (Vite) | Fast dev, component-based UI |
-| **2D Rendering** | HTML5 Canvas | Lightweight rendering of roads & vehicles |
+| **3D Rendering** | React Three Fiber (three.js) | 3D roads and vehicles |
 | **Backend** | FastAPI (Python) | Async, perfect for AI + simulation |
-| **Real-time** | WebSocket | Push simulation state to frontend every tick |
-| **AI** | Pure Python (Rule-based → Optimizer → RL) | Adaptive signal algorithms |
+| **Real-time** | WebSocket | Sends the simulation state to the browser about 10 times a second |
+| **AI** | Pure Python, rule-based | Adaptive signal algorithms |
 
 ---
 
@@ -99,9 +100,11 @@ SmartFlow/
 │       └── messages.py          # Commands the browser can send
 ├── frontend/
 │   ├── src/
-│   │   ├── components/          # Canvas, ControlPanel, Dashboard, etc.
-│   │   ├── hooks/               # WebSocket hook
-│   │   ├── utils/               # Canvas drawing logic
+│   │   ├── pages/               # One file per page
+│   │   ├── components/          # Control panel, menu, shared page layout
+│   │   ├── scene/               # The 3D scene, shared by every simulation page
+│   │   ├── simulation/          # Backend connection, smooth movement, road geometry
+│   │   ├── config.js            # Address of the backend
 │   │   ├── App.jsx
 │   │   └── main.jsx
 │   ├── package.json
@@ -148,7 +151,19 @@ npm ci
 npm run dev
 ```
 
-Open **http://localhost:5173** to view the simulation.
+Open **http://localhost:5173** to view the simulation. It connects to the backend on port 8000. To use another backend, set `VITE_BACKEND_URL` (see `frontend/.env.example`).
+
+### Tests
+
+```bash
+cd backend
+pip install -r requirements-dev.txt
+pytest
+
+cd ../frontend
+npm test
+npm run lint
+```
 
 ---
 
@@ -185,7 +200,7 @@ Control it by sending JSON:
 | `ambulance_interval` | Seconds between automatic ambulances, 20 to 600, or `null` |
 | `seed` | Any whole number, to repeat the same traffic |
 
-The server answers with a `layout` message, then about ten `state` messages per second.
+The server answers with a `layout` message, then about ten `state` messages per second. A run begins with some traffic already on the roads.
 
 ---
 
