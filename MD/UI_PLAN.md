@@ -267,7 +267,7 @@ One branch per phase. Test the Vercel preview before merging, because pushing to
 - [x] Day, evening and night, under Camera
 - [x] Fuller start: 2.5 times the normal traffic on the road when a run begins. The published results are not affected
 - [ ] Try it on a real mid-range Android phone
-- [ ] Write down where the car, van, truck and ambulance models came from, and their licences
+- [x] Write down where the car, van, truck and ambulance models came from, and their licences: see the README. The landing page credits them
 
 **Done when:** a screenshot from any camera looks like a city, and the frame rates are still met.
 

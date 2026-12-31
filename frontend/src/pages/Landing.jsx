@@ -290,9 +290,18 @@ export default function Landing() {
       <footer className="landing-footer">
         <p><Camera size={18} aria-hidden /> Ready to look around?</p>
         <Link className="landing-button" to="/problem">Open the city</Link>
-        <a href={REPOSITORY} target="_blank" rel="noopener noreferrer">
+        <a className="landing-source" href={REPOSITORY} target="_blank" rel="noopener noreferrer">
           <Github size={18} aria-hidden /> Source code
         </a>
+        {/* The licences of the van, truck and ambulance require this */}
+        <small className="landing-credits">
+          3D vehicles from Poly Pizza: <a href="https://poly.pizza/m/aT_24cDaW1a">Van</a> by Poly by
+          Google, <a href="https://poly.pizza/m/EWp0hGvZPV">Truck</a> and{' '}
+          <a href="https://poly.pizza/m/4JxDoxLnRd">Ambulance Car</a> by Zsky, all three{' '}
+          <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>, colours and sizes
+          changed. <a href="https://poly.pizza/m/Cz6yDaUcM9">Car</a> by Quaternius,{' '}
+          <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>.
+        </small>
       </footer>
     </div>
   );
