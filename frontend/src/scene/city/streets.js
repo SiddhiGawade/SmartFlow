@@ -3,12 +3,15 @@
 import { CylinderGeometry, ExtrudeGeometry, Shape } from 'three';
 
 import { LANE_OFFSET, ROAD_HALF_WIDTH, STOP_LINE } from '../../simulation/roads.js';
-import { DEPTH, EDGE, beside, inside, randomFrom } from './plan.js';
+import { CORNER, DEPTH, EDGE, beside, inside, randomFrom } from './plan.js';
 
 const FAR = 1100; // metres; hidden by the haze
 const KERB = 0.18;
-const CORNER = STOP_LINE - ROAD_HALF_WIDTH;
+// Metres from the kerb. People walk between the two
+const BY_THE_ROAD = 0.35;
+const BY_THE_PLOTS = 2.65;
 const GROUND = { homes: '#8fbf6a', shops: '#cbbfae', offices: '#bfc3bd', park: '#79b357' };
+const STOP = 2.3; // metres from the kerb to the middle of a bus stop
 const PAINT = 0.03; // metres above the road
 const WHITE = '#f1efe8';
 const FLOWERS = ['#f4a7c0', '#f7f3e8', '#b79be0', '#f5cf5a'];
@@ -95,27 +98,27 @@ export function furnishKerb({ plain, glow }, kerb, index) {
   const reach = Math.min(kerb.length, 230);
 
   for (let distance = 17 + (index % 2) * 15; distance < reach; distance += 30) {
-    at(distance, 0.7);
+    at(distance, BY_THE_ROAD);
     plain.box('#4a5058', [0, KERB, 0], [0.22, 7.4, 0.22]);
     plain.box('#4a5058', [0, 7.4, 1.1], [0.16, 0.16, 2.4]);
-    glow.from(...beside(kerb, distance, 0.7), towardRoad);
+    glow.from(...beside(kerb, distance, BY_THE_ROAD), towardRoad);
     glow.box('#ffdca6', [0, 7.2, 2], [0.45, 0.18, 1.1]);
     const [x, z] = beside(kerb, distance, -1.6);
     pools.push({ position: [x, 0.045, z] });
   }
   // One bus stop on every road, just after a junction
   if (index % 8 === (alongX ? 2 : 5)) {
-    at(27, 2);
+    at(27, STOP);
     for (const x of [-2.6, 2.6]) plain.box('#5b636c', [x, KERB, -0.7], [0.18, 2.6, 0.18]);
     plain.box('#2f7f9f', [0, KERB + 2.6, -0.1], [6, 0.18, 2]);
     plain.box('#a9cfe0', [0, KERB + 0.7, -0.75], [5.2, 1.7, 0.08]);
     plain.box('#8a5a3a', [0, KERB + 0.5, -0.35], [4, 0.12, 0.6]);
-    plain.box('#2f7f9f', [4, KERB, 0.6], [0.12, 3, 0.12]);
-    glow.from(...beside(kerb, 27, 2), towardRoad);
-    glow.box('#e8f4ff', [4, KERB + 2.3, 0.6], [1, 1, 0.16]);
+    plain.box('#2f7f9f', [4, KERB, STOP - BY_THE_ROAD], [0.12, 3, 0.12]);
+    glow.from(...beside(kerb, 27, STOP), towardRoad);
+    glow.box('#e8f4ff', [4, KERB + 2.3, STOP - BY_THE_ROAD], [1, 1, 0.16]);
   }
   for (let distance = 40 + (index % 3) * 9; distance < Math.min(reach, 150); distance += 45) {
-    at(distance, 2.3);
+    at(distance, BY_THE_PLOTS);
     plain.box('#8a5a3a', [0, KERB + 0.45, 0], [2, 0.14, 0.6]);
     plain.box('#8a5a3a', [0, KERB + 0.6, -0.3], [2, 0.6, 0.1]);
     for (const x of [-0.8, 0.8]) plain.box('#3d434a', [x, KERB, 0], [0.12, 0.45, 0.5]);
@@ -130,7 +133,7 @@ export function kerbTrees(kerb, index, [cameraX, , cameraZ]) {
   const random = randomFrom(index + 31);
   const trees = [];
   for (let distance = 24; distance < Math.min(kerb.length, 230); distance += 15) {
-    const [x, z] = beside(kerb, distance + random() * 2, 2.5);
+    const [x, z] = beside(kerb, distance + random() * 2, BY_THE_PLOTS + 0.15);
     trees.push({ x, z, size: 0.5 + random() * 0.16, chance: random() });
   }
   return trees;

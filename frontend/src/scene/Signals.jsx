@@ -85,7 +85,7 @@ function buildPosts(signals) {
   for (const { post } of signals) {
     solids.from(post.x, post.z, post.angle + Math.PI);
     solids.shape('#565d66', pole);
-    solids.box('#3b4048', [0, 0.18, 0], [0.7, 0.5, 0.7]);
+    solids.box('#3b4048', [0, 0.18, 0], [0.44, 0.5, 0.44]);
     solids.box('#565d66', [lane / 2, HEAD.y + 0.1, -0.15], [-lane, 0.2, 0.2]);
     // A pale edge makes the dark box stand out from the road behind it
     solids.box('#e9e4d6', [lane, HEAD.y - 2.25, HEAD.z - 0.37], [1.9, 4.5, 0.12]);

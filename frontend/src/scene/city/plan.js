@@ -1,10 +1,11 @@
 // Decides where everything in the city goes. The same map always gives the same city.
 
-import { ROAD_HALF_WIDTH } from '../../simulation/roads.js';
+import { ROAD_HALF_WIDTH, STOP_LINE } from '../../simulation/roads.js';
 
 export const PAVEMENT = 3; // metres on each side of a road
 export const EDGE = ROAD_HALF_WIDTH + PAVEMENT; // from the middle of a road to the first plot
 export const REACH = 250; // metres of city beyond the outer junctions
+export const CORNER = STOP_LINE - ROAD_HALF_WIDTH; // the radius of a pavement at a junction
 export const DEPTH = 190; // metres of city on each side of the east-west road
 
 const PLOT = { homes: 18, shops: 20, offices: 34 };
@@ -104,19 +105,25 @@ export const beside = ({ corner, along, inward }, distance, inset) => [
   corner[1] + along[1] * distance + inward[1] * inset,
 ];
 
-/** Walks along the pavements around each block. People never cross a road. */
-export function planWalks(blocks) {
-  const middle = PAVEMENT / 2;
+/** Walks around each block, `inset` metres from the kerb. People never cross a road. */
+export function planWalks(blocks, inset = PAVEMENT / 2) {
   return blocks.map(({ x0, x1, side, west, east }) => {
-    const near = side * (ROAD_HALF_WIDTH + middle);
+    const near = side * (ROAD_HALF_WIDTH + inset);
     const far = side * DEPTH;
-    const left = west ? x0 + middle : x0;
-    const right = east ? x1 - middle : x1;
+    const left = west ? x0 + inset : x0;
+    const right = east ? x1 - inset : x1;
+    // Round the corner, like the kerb. `out` points from the middle of the bend to the junction
+    const bend = (x, out) =>
+      Array.from({ length: 9 }, (_, i) => {
+        const turn = (i / 8) * (Math.PI / 2);
+        return [
+          x + out * (CORNER - inset) * Math.cos(turn),
+          side * (ROAD_HALF_WIDTH + CORNER - (CORNER - inset) * Math.sin(turn)),
+        ];
+      });
     return [
-      ...(west ? [[left, far]] : []),
-      [left, near],
-      [right, near],
-      ...(east ? [[right, far]] : []),
+      ...(west ? [[left, far], ...bend(x0 + CORNER, -1)] : [[left, near]]),
+      ...(east ? [...bend(x1 - CORNER, 1).reverse(), [right, far]] : [[right, near]]),
     ];
   });
 }
