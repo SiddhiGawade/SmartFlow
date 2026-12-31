@@ -18,6 +18,7 @@ from simulation.road import Approach, SignalState
 
 YELLOW_TIME = 3.0    # seconds
 ALL_RED_TIME = 2.0   # seconds; lets the junction empty
+UNUSED_DISTANCE = 30.0  # metres; a green with nobody this close is not being used
 EPSILON = 1e-6
 
 
@@ -41,6 +42,8 @@ class Intersection:
         self.conflict_time = 0.0             # seconds the other road has had demand
         self.reason = "starting"             # why the signal is doing what it is doing
         self.emergency: Optional[str] = None  # direction of an approaching ambulance
+        self.wasting = 0.0                   # seconds this green has now been wasted for
+        self.wasted_green = 0.0              # total since the run began
 
     # ── Queries ───────────────────────────────────────────
 
@@ -70,6 +73,14 @@ class Intersection:
                 nearest = min(nearest, approach.stop_line - on_road[0].position)
         return PhaseDemand(vehicles, nearest)
 
+    def _is_wasted(self, view: SignalView) -> bool:
+        """Whether nobody is using this green while someone on the other road stands still."""
+        return view.current.nearest > UNUSED_DISTANCE and any(
+            vehicle.is_waiting
+            for direction in self.phases[1 - self.phase]
+            for vehicle in self.approaches[direction].vehicles
+        )
+
     def _find_ambulance(self) -> Optional[str]:
         """Direction to give priority to. The ambulance already being served keeps it."""
         found = {
@@ -91,6 +102,11 @@ class Intersection:
         if self.phase_state == PhaseState.GREEN:
             view = self.view()
             self.conflict_time = self.conflict_time + dt if view.other.vehicles else 0.0
+            if self._is_wasted(view):
+                self.wasting += dt
+                self.wasted_green += dt
+            else:
+                self.wasting = 0.0
             if priority is not None:
                 switch = priority not in self.phases[self.phase]
                 self.reason = "clearing the way for an ambulance"
@@ -113,6 +129,7 @@ class Intersection:
         self.phase_state = state
         self.elapsed = 0.0
         self.conflict_time = 0.0
+        self.wasting = 0.0
 
     # ── State snapshot ────────────────────────────────────
 
@@ -137,6 +154,8 @@ class Intersection:
             "time_left": None if time_left is None else round(max(0.0, time_left), 1),
             "reason": self.reason,
             "emergency": self.emergency,
+            "wasting": round(self.wasting, 1),
+            "wasted_green": round(self.wasted_green, 1),
             "signals": {d: self.signal_state(d).value for d in self.approaches},
             "queues": {
                 d: sum(v.is_waiting for v in a.vehicles) + len(a.backlog)

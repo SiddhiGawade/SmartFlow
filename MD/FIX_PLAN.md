@@ -80,17 +80,18 @@ npm run dev                  # http://localhost:5173
 | ID | Problem | Cause | Evidence |
 |---|---|---|---|
 | **F1** | Never uses the backend | No API or WebSocket code exists | Measured |
-| **F2** | Stage 1 "smart" timing is hard-coded | Always 4 s and 10 s, whatever the traffic: [`TrafficScene.jsx:491`](../frontend/src/components/TrafficScene.jsx#L491) | Measured |
+| **F2** | Stage 1 "smart" timing is hard-coded | Always 4 s and 10 s, whatever the traffic: `TrafficScene.jsx:491` | Measured |
 | **F3** | Pause resets the signal timer | The timer effect re-runs whenever the simulation status changes | Measured on Stage 1 and 2; same code on Ambulance |
 | **F4** | Car speed depends on the monitor | Stage 1, Problem and Ambulance move cars a fixed distance *per frame*. A 144 Hz screen runs 2.4x faster than a 60 Hz one, and a slow screen recording slows the cars down | Code |
 | **F5** | Car counts stay on screen after Stop | Cars are removed but the counters are not reset | Measured on Stage 1 and Ambulance |
 | **F6** | Three near-identical scene files | Problem, Stage 1 and Ambulance are ~560-630 line copies, so each fix is needed three times | Code |
+| **F7** | On the live site, Problem, Stage 1, Stage 2 and Ambulance are blank | The brick image is loaded from `/src/assets/...`, which exists only on a developer's computer. The page crashes when it is missing. Found during Phase 3 | Measured on the live site |
 
 ### Ambulance page
 
 | ID | Problem | Cause | Evidence |
 |---|---|---|---|
-| **A1** | Ambulance gets stuck in traffic | Priority only applies at the *next* normal signal change, because the effect in [`AmbulanceTrafficScene.jsx`](../frontend/src/components/AmbulanceTrafficScene.jsx#L552) does not react to a new emergency | Measured: it sat behind a stopped car for about 5 s while the panel showed East-West |
+| **A1** | Ambulance gets stuck in traffic | Priority only applies at the *next* normal signal change, because the effect in `AmbulanceTrafficScene.jsx` does not react to a new emergency | Measured: it sat behind a stopped car for about 5 s while the panel showed East-West |
 | **A2** | Lights and cars disagree | The lights show the emergency direction while the cars still follow the old phase (lines 605-607) | Code |
 | **A3** | No safe changeover | Signals can jump to the ambulance's direction without a yellow. The ambulance also ignores red lights and crossing cars | Code |
 | **A4** | Priority lasts too long | The other road stays red after the ambulance has crossed, until it leaves the map and the 15 s timer ends | Measured: 8 cars held beside an almost empty road |
@@ -104,7 +105,7 @@ npm run dev                  # http://localhost:5173
 | **S2** | Vehicles overlap where roads merge | Spacing is only checked against vehicles on the *same path* | Measured |
 | **S3** | Merging vehicles run the second signal | Paths 2 and 3 have no stop check at their second crossing | Code |
 | **S4** | Highway traffic drives through yellow | "ew-yellow" is treated as green | Code |
-| **S5** | Car counts are random numbers, and freeze while running | [`Stage2.jsx:433`](../frontend/src/pages/Stage2.jsx#L433) uses `Math.random()`, and its timer restarts before it can fire | Measured |
+| **S5** | Car counts are random numbers, and freeze while running | `Stage2.jsx:433` uses `Math.random()`, and its timer restarts before it can fire | Measured |
 | **S6** | Side View button does nothing | The camera position is only read when the page loads | Measured |
 | **S7** | Cars drive in empty space | Service-road paths start and end beyond the ground | Measured |
 | **S8** | Signals are fixed at 15 s and 4 s, the same at every crossing | Hard-coded | Measured |
@@ -251,13 +252,16 @@ Each phase gets its own branch and is merged only when its "Done when" checks pa
 **Result:** met. 20 simultaneous visitors ran at exact real-time speed on a laptop.
 
 ### Phase 3: Connect the frontend
-- [ ] Build one `useSimulation` hook: connect, reconnect, start, pause, stop (F1)
-- [ ] Show clear "waking up the server" and "disconnected" messages
-- [ ] Merge the three copied scenes into one shared scene (F6)
-- [ ] **Stage 1:** real signals, timers and counts (F2-F5)
-- [ ] **Problem:** same scene using the fixed timer, for a fair contrast
-- [ ] **Ambulance:** add a "Send ambulance" button and an emergency status (A1-A5)
-- [ ] **Stage 2:** correct vehicle sizes, matching layout, roads inside the map, working Side View, real counts (S1-S9)
+- [x] Build one `useSimulation` hook: connect, reconnect, start, pause, stop (F1)
+- [x] Show clear "waking up the server" and "disconnected" messages
+- [x] Merge the three copied scenes into one shared scene (F6)
+- [x] **Stage 1:** real signals, timers and counts (F2-F5)
+- [x] **Problem:** same scene using the fixed timer, for a fair contrast
+- [x] **Ambulance:** add a "Send ambulance" button and an emergency status (A1-A5)
+- [x] **Stage 2:** correct vehicle sizes, matching layout, roads inside the map, working Side View, real counts (S1-S9)
+- [x] Fix the blank pages on the live site (F7)
+- [x] Measure wasted green time, and begin each run with traffic on the road
+- [x] Remaining lint errors (Q2), with lint and frontend tests now required in the automatic checks
 
 **Done when:** on every page, lights, cars and panel agree; Pause freezes everything and resumes exactly; Stop resets everything.
 
@@ -279,7 +283,6 @@ Each phase gets its own branch and is merged only when its "Done when" checks pa
 ### Phase 6: UI polish
 - [ ] Page title, icon and "page not found" page (Q4, Q5)
 - [ ] Faster first load by splitting the code per page (Q6)
-- [ ] Remaining lint errors (Q2)
 - [ ] Phone layout, consistent styling and clearer vehicles
 - [ ] Update the README to match reality (Q7)
 
@@ -299,12 +302,6 @@ Each phase gets its own branch and is merged only when its "Done when" checks pa
 | 2 | Can we push to this GitHub repo? | Yes |
 | 3 | Two or three crossings in Stage 2? | Three, matching the original design in `2nd_stage.md` |
 | 4 | Free or paid backend hosting? | **Open.** Suggested: free while building, then consider paid around the video launch. Free Render services sleep when idle, so the first visitor waits |
-
----|---|---|
-| 1 | Who can log in to the Render account? Needed for its logs and to redeploy | If nobody can, create a new Render service |
-| 2 | Free or paid backend hosting? Free Render services sleep when idle, so the first visitor waits | Free while building; consider paid around the video launch |
-| 3 | Two or three crossings in Stage 2? | Three, matching the original design in `2nd_stage.md` |
-| 4 | Who can push to this GitHub repo and merge to `main`? | Agree on one person to approve merges |
 
 ---
 
@@ -327,7 +324,7 @@ Each phase gets its own branch and is merged only when its "Done when" checks pa
 | 0. Start and safety | Done. Merged to `main` and live on Render and Vercel, 31 Dec 2026 (B1, Q1, Q3) |
 | 1. Signal logic | Done. Merged to `main`, 31 Dec 2026 (B2-B5, B10, B11) |
 | 2. Backend features | Done. Merged to `main`, 31 Dec 2026 (B6-B9) |
-| 3. Connect frontend | Not started |
+| 3. Connect frontend | Done. Merged to `main`, 31 Dec 2026 (F1-F7, A1-A5, S1-S9, Q2) |
 | 4. Real analytics | Not started |
 | 5. Deploy | Not started |
 | 6. UI polish | Not started |

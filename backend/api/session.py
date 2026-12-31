@@ -135,6 +135,7 @@ class Session:
         if command.action == "start":
             self.settings.update(command.changes())
             self.engine = self._new_engine()
+            self.engine.prefill()
             self.status = "running"
             self.run_started = now
         elif command.action == "stop":

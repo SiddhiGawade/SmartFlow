@@ -126,6 +126,10 @@ class Engine:
         for intersection in self.intersections.values():
             intersection.update_signals(dt, self.controller)
 
+    def prefill(self):
+        """Begin with some traffic on the road, so viewers do not wait for the first vehicle."""
+        self.spawner.prefill(self.config.spawn_rate)
+
     def _record_exit(self, vehicle: Vehicle):
         if vehicle.kind == AMBULANCE:
             stats = self.ambulance_stats

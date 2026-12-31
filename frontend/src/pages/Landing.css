@@ -249,15 +249,18 @@ body {
 }
 
 .light.red {
-  background-color: #3b1111;
+  background-color: #ef4444;
+  box-shadow: 0 0 8px #ef4444;
 }
 
 .light.yellow {
-  background-color: #3b360a;
+  background-color: #eab308;
+  box-shadow: 0 0 8px #eab308;
 }
 
 .light.green {
-  background-color: #0c331a;
+  background-color: #22c55e;
+  box-shadow: 0 0 8px #22c55e;
 }
 
 .light.red.on {

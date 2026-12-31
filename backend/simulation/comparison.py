@@ -31,6 +31,10 @@ class Comparison:
         for engine in self.engines.values():
             engine.step()
 
+    def prefill(self):
+        for engine in self.engines.values():
+            engine.prefill()
+
     def add_ambulance(self) -> bool:
         return False
 
