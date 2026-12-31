@@ -45,3 +45,24 @@ export function useDismiss(ref, open, close) {
     };
   }, [ref, open, close]);
 }
+
+/** One of `options`, kept while the visitor moves between pages. */
+export function useRemembered(name, first, options) {
+  const [value, setValue] = useState(() => {
+    try {
+      const kept = sessionStorage.getItem(name);
+      return options.some((option) => option.value === kept) ? kept : first;
+    } catch {
+      return first; // storage can be blocked
+    }
+  });
+  const choose = (next) => {
+    setValue(next);
+    try {
+      sessionStorage.setItem(name, next);
+    } catch {
+      // It is only a convenience
+    }
+  };
+  return [value, choose];
+}

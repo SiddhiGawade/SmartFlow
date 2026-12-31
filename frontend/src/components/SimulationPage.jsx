@@ -6,7 +6,7 @@ import BottomSheet from './BottomSheet.jsx';
 import CaptionBar from './CaptionBar.jsx';
 import ConnectionStatus from './ConnectionStatus.jsx';
 import Dock, { NextLink } from './Dock.jsx';
-import { useMediaQuery } from './hooks.js';
+import { useMediaQuery, useRemembered } from './hooks.js';
 import { Choice, Stat } from './panel.jsx';
 import ResultCard from './ResultCard.jsx';
 import { RestartButton, RunButton } from './RunButton.jsx';
@@ -19,6 +19,11 @@ const VIEWS = [
   { value: 'ride', label: 'Ride' },
   { value: 'signal', label: 'Signal' },
   { value: 'map', label: 'Map' },
+];
+const TIMES = [
+  { value: 'day', label: 'Day' },
+  { value: 'evening', label: 'Evening' },
+  { value: 'night', label: 'Night' },
 ];
 const SPEEDS = [1, 2, 5].map((value) => ({ value, label: `${value}×` }));
 const INTRO_TIME = 5; // simulated seconds
@@ -65,6 +70,7 @@ export default function SimulationPage({
 }) {
   const [view, setView] = useState({ name: 'city' });
   const [junction, setJunction] = useState(junctions.at(-1).id);
+  const [time, setTime] = useRemembered('time of day', 'evening', TIMES);
   const ride = useCallback((vehicle) => setView({ name: 'ride', vehicle }), []);
   const phone = useMediaQuery('(max-width: 760px)');
   const { playback, settings, configure, state, status } = simulation;
@@ -113,6 +119,7 @@ export default function SimulationPage({
       onChange={(name) => setView({ name })}
     />
   );
+  const light = <Choice label="Light" options={TIMES} value={time} onChange={setTime} />;
 
   return (
     <div className="simulation-page">
@@ -125,6 +132,8 @@ export default function SimulationPage({
             covered={phone ? COVERED_ON_PHONE : COVERED}
             phone={phone}
             junction={junction}
+            time={time}
+            cameras={settings.ai_mode !== 'fixed'}
             onSelect={setJunction}
             onRide={ride}
           />
@@ -171,6 +180,7 @@ export default function SimulationPage({
             {pattern}
             {speed}
             {camera}
+            {light}
             <h2>Vehicles waiting</h2>
             <Queues junction={state?.intersections[junction]} roads={roads} />
             <h2>So far</h2>
@@ -191,7 +201,12 @@ export default function SimulationPage({
                 control: <>{amount}{pattern}</>,
                 menu: true,
               },
-              { name: 'Camera', value: labelOf(VIEWS, view.name), control: camera, menu: true },
+              {
+                name: 'Camera',
+                value: labelOf(VIEWS, view.name),
+                control: <>{camera}{light}</>,
+                menu: true,
+              },
             ]}
           />
         )}
