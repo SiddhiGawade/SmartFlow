@@ -1,0 +1,243 @@
+{
+  "runs": 10,
+  "minutes": 15,
+  "scenarios": [
+    {
+      "stage": "stage1",
+      "traffic": "balanced",
+      "rate": 0.05,
+      "fixed": {
+        "avg_wait": 9.7,
+        "longest_wait": 39,
+        "greens": [
+          30.0,
+          30.0
+        ]
+      },
+      "best_fixed": {
+        "avg_wait": 5.3,
+        "longest_wait": 33,
+        "greens": [
+          10,
+          10
+        ]
+      },
+      "adaptive": {
+        "avg_wait": 2.9,
+        "longest_wait": 23
+      }
+    },
+    {
+      "stage": "stage1",
+      "traffic": "balanced",
+      "rate": 0.1,
+      "fixed": {
+        "avg_wait": 12.0,
+        "longest_wait": 56,
+        "greens": [
+          30.0,
+          30.0
+        ]
+      },
+      "best_fixed": {
+        "avg_wait": 8.6,
+        "longest_wait": 68,
+        "greens": [
+          15,
+          15
+        ]
+      },
+      "adaptive": {
+        "avg_wait": 5.0,
+        "longest_wait": 38
+      }
+    },
+    {
+      "stage": "stage1",
+      "traffic": "balanced",
+      "rate": 0.15,
+      "fixed": {
+        "avg_wait": 17.2,
+        "longest_wait": 75,
+        "greens": [
+          30.0,
+          30.0
+        ]
+      },
+      "best_fixed": {
+        "avg_wait": 17.2,
+        "longest_wait": 75,
+        "greens": [
+          30,
+          30
+        ]
+      },
+      "adaptive": {
+        "avg_wait": 13.1,
+        "longest_wait": 62
+      }
+    },
+    {
+      "stage": "stage1",
+      "traffic": "east_west_heavy",
+      "rate": 0.05,
+      "fixed": {
+        "avg_wait": 10.8,
+        "longest_wait": 43,
+        "greens": [
+          30.0,
+          30.0
+        ]
+      },
+      "best_fixed": {
+        "avg_wait": 4.8,
+        "longest_wait": 33,
+        "greens": [
+          10,
+          20
+        ]
+      },
+      "adaptive": {
+        "avg_wait": 2.3,
+        "longest_wait": 27
+      }
+    },
+    {
+      "stage": "stage1",
+      "traffic": "east_west_heavy",
+      "rate": 0.1,
+      "fixed": {
+        "avg_wait": 21.1,
+        "longest_wait": 137,
+        "greens": [
+          30.0,
+          30.0
+        ]
+      },
+      "best_fixed": {
+        "avg_wait": 6.2,
+        "longest_wait": 54,
+        "greens": [
+          10,
+          30
+        ]
+      },
+      "adaptive": {
+        "avg_wait": 3.6,
+        "longest_wait": 44
+      }
+    },
+    {
+      "stage": "stage1",
+      "traffic": "east_west_heavy",
+      "rate": 0.15,
+      "fixed": {
+        "avg_wait": 99.6,
+        "longest_wait": 334,
+        "greens": [
+          30.0,
+          30.0
+        ]
+      },
+      "best_fixed": {
+        "avg_wait": 13.0,
+        "longest_wait": 247,
+        "greens": [
+          10,
+          45
+        ]
+      },
+      "adaptive": {
+        "avg_wait": 9.6,
+        "longest_wait": 78
+      }
+    },
+    {
+      "stage": "stage2",
+      "traffic": "balanced",
+      "rate": 0.1,
+      "fixed": {
+        "avg_wait": 12.8,
+        "longest_wait": 54,
+        "greens": [
+          35.0,
+          15.0
+        ]
+      },
+      "best_fixed": {
+        "avg_wait": 12.1,
+        "longest_wait": 74,
+        "greens": [
+          30,
+          10
+        ]
+      },
+      "adaptive": {
+        "avg_wait": 5.0,
+        "longest_wait": 38
+      }
+    },
+    {
+      "stage": "stage2",
+      "traffic": "balanced",
+      "rate": 0.15,
+      "fixed": {
+        "avg_wait": 15.1,
+        "longest_wait": 71,
+        "greens": [
+          35.0,
+          15.0
+        ]
+      },
+      "best_fixed": {
+        "avg_wait": 14.8,
+        "longest_wait": 73,
+        "greens": [
+          20,
+          10
+        ]
+      },
+      "adaptive": {
+        "avg_wait": 8.3,
+        "longest_wait": 54
+      }
+    },
+    {
+      "stage": "stage2",
+      "traffic": "balanced",
+      "rate": 0.2,
+      "fixed": {
+        "avg_wait": 20.1,
+        "longest_wait": 96,
+        "greens": [
+          35.0,
+          15.0
+        ]
+      },
+      "best_fixed": {
+        "avg_wait": 21.5,
+        "longest_wait": 102,
+        "greens": [
+          30,
+          15
+        ]
+      },
+      "adaptive": {
+        "avg_wait": 16.9,
+        "longest_wait": 171
+      }
+    }
+  ],
+  "ambulance": {
+    "interval": 60,
+    "rate": 0.1,
+    "fixed": {
+      "avg_wait": 12.8,
+      "longest_wait": 42
+    },
+    "adaptive": {
+      "avg_wait": 0.1,
+      "longest_wait": 4
+    }
+  }
+}

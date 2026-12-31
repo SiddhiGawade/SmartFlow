@@ -24,8 +24,8 @@ STAGE1_RULES = (
 )
 
 HIGHWAY_RULES = (
-    PhaseRules(min_green=12, max_green=50, detection=50),  # highway has priority
-    PhaseRules(min_green=6, max_green=20, detection=30),   # service road
+    PhaseRules(min_green=8, max_green=40, detection=40),   # highway has priority
+    PhaseRules(min_green=5, max_green=20, detection=30),   # service road
 )
 
 
@@ -38,6 +38,8 @@ class AdaptiveController(SignalController):
       4. No more vehicles arriving here: switch.
       5. Otherwise keep the traffic moving.
     """
+
+    emergency_priority = True
 
     def __init__(self, rules: Tuple[PhaseRules, PhaseRules] = STAGE1_RULES):
         self.rules = rules

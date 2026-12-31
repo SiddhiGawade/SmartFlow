@@ -145,24 +145,35 @@ The obvious fix for B2, counting cycles properly, made waits *longer* in most te
 
 **Results.** Average wait in seconds per vehicle, with the longest single wait in brackets. Ten 15-minute runs each, on traffic that was not used for tuning. Reproduce with `python benchmark.py` in `backend/`.
 
-| Traffic | Arrival rate* | Fixed 30 s | Best fixed timing | **Adaptive** | vs 30 s | vs best |
+| Stage 1 traffic | Arrival rate* | Standard 30 s timer | Best fixed timing | **Adaptive** | vs standard | vs best |
 |---|---|---|---|---|---|---|
-| Balanced | 0.05 | 9.7 (39) | 5.3 (33) | **2.9 (23)** | -70% | -46% |
-| Balanced | 0.10 | 12.0 (56) | 8.6 (68) | **5.0 (38)** | -59% | -43% |
+| Balanced | 0.05 | 9.7 (39) | 5.3 (33) | **2.9 (23)** | -70% | -45% |
+| Balanced | 0.10 | 12.0 (56) | 8.6 (68) | **5.0 (38)** | -58% | -42% |
 | Balanced | 0.15 | 17.2 (75) | 17.2 (75) | **13.1 (62)** | -24% | -24% |
-| East-West 5x busier | 0.05 | 10.8 (43) | 4.8 (33) | **2.3 (27)** | -78% | -52% |
-| East-West 5x busier | 0.10 | 21.1 (137) | 6.2 (54) | **3.6 (44)** | -83% | -43% |
+| East-West 5x busier | 0.05 | 10.8 (43) | 4.8 (33) | **2.3 (27)** | -79% | -52% |
+| East-West 5x busier | 0.10 | 21.1 (137) | 6.2 (54) | **3.6 (44)** | -83% | -42% |
 | East-West 5x busier | 0.15 | 99.6 (334) | 13.0 (247) | **9.6 (78)** | -90% | -26% |
 
-*Average vehicles per second in each lane.
+| Stage 2 highway traffic | Arrival rate* | Standard 35/15 s timer | Best fixed timing | **Adaptive** | vs standard | vs best |
+|---|---|---|---|---|---|---|
+| Light | 0.10 | 12.8 (54) | 12.1 (74) | **5.0 (38)** | -61% | -59% |
+| Normal | 0.15 | 15.1 (71) | 14.8 (73) | **8.3 (54)** | -45% | -44% |
+| Nearly full | 0.20 | 20.1 (96) | 21.5 (102) | **16.9 (171)** | -16% | -21% |
 
-"Best fixed timing" is the best of every tested combination for that exact traffic. It is a much harder opponent than a 30 s timer, because a real fixed signal cannot be re-tuned for each situation.
+| Ambulances, one every 60 s | Fixed timer | **With priority** |
+|---|---|---|
+| Average wait (longest) | 12.8 (42) | **0.1 (4)** |
+
+*Average vehicles per second on a normal lane. In Stage 2 each service-road lane gets a third of the highway rate.
+
+"Best fixed timing" is the best of every tested combination, chosen on separate traffic. It is a much harder opponent than the standard timer, because a real fixed signal cannot be re-tuned for each situation. On the nearly full highway it did slightly worse than the standard timer on the final test traffic.
 
 **Reading these results honestly**
 
 - **The gain depends on traffic.** It is largest when roads are uneven and smallest when every road is equally busy.
 - **Heavy balanced traffic is on the edge of the 25% target.** A separate 30-run check gave 25%, with the adaptive signal better in all 30 runs. The table's 10 runs gave 24%.
 - **Beyond the road's capacity no signal can keep up.** At a rate of 0.20, balanced traffic waits 57 s with adaptive and 63 s with the fixed timer.
+- **On a nearly full highway, one unlucky car waited 171 s** with adaptive signals, longer than with the timer (96 s). A car waiting to turn onto a full highway blocks the ones behind it. Average waits are still lower.
 - **These numbers replace the early prototype's.** Vehicles now accelerate, brake and keep a safe distance. Before, a whole queue started moving at the same instant, which let far more cars through than a real junction can.
 - **It is a rule-based controller, not machine learning.** The site and video should say so.
 
@@ -228,14 +239,16 @@ Each phase gets its own branch and is merged only when its "Done when" checks pa
 **Result:** met at five of six loads; heavy balanced traffic is borderline at 24-25%. Conflicting greens never happen, and the longest wait was 78 s against a limit of 90 s.
 
 ### Phase 2: Backend features
-- [ ] One simulation per visitor, running at a steady speed (B7, B8)
-- [ ] Limit simultaneous simulations, and clean up abandoned ones
-- [ ] Ambulance priority: detect, yellow, all-red, green for the ambulance, then back to normal **as soon as it has crossed** (B9, A1-A4)
-- [ ] An "add ambulance" command, plus occasional automatic ones (A5)
-- [ ] Rebuild the Stage 2 highway so vehicles pass through every crossing in turn, with safe merging (B6, S2-S4)
-- [ ] A comparison endpoint: same traffic, fixed timer against adaptive
+- [x] One simulation per visitor, running at a steady speed (B7, B8)
+- [x] Limit simultaneous simulations, and clean up abandoned ones
+- [x] Ambulance priority: detect, yellow, all-red, green for the ambulance, then back to normal **as soon as it has crossed** (B9, A1-A4)
+- [x] An "add ambulance" command, plus occasional automatic ones (A5)
+- [x] Rebuild the Stage 2 highway so vehicles pass through every crossing in turn, with safe merging (B6, S2-S4)
+- [x] A live comparison: same traffic, fixed timer against adaptive
 
 **Done when:** tests cover each item, and two visitors can run separate simulations without affecting each other.
+
+**Result:** met. 20 simultaneous visitors ran at exact real-time speed on a laptop.
 
 ### Phase 3: Connect the frontend
 - [ ] Build one `useSimulation` hook: connect, reconnect, start, pause, stop (F1)
@@ -313,7 +326,7 @@ Each phase gets its own branch and is merged only when its "Done when" checks pa
 | Investigation and plan | Done |
 | 0. Start and safety | Done. Merged to `main` and live on Render and Vercel, 31 Dec 2026 (B1, Q1, Q3) |
 | 1. Signal logic | Done. Merged to `main`, 31 Dec 2026 (B2-B5, B10, B11) |
-| 2. Backend features | Not started |
+| 2. Backend features | Done. Merged to `main`, 31 Dec 2026 (B6-B9) |
 | 3. Connect frontend | Not started |
 | 4. Real analytics | Not started |
 | 5. Deploy | Not started |

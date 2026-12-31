@@ -1,105 +1,169 @@
 """
-Compare the adaptive controller with fixed timers on identical Stage 1 traffic.
+Compare the adaptive controller with fixed timers on identical traffic.
 
     python benchmark.py
 
+Prints the results and saves them for the website's Analytics page.
+
 "Best fixed" is the fixed timing that performs best for each traffic pattern, found
-by trying every combination in GREEN_OPTIONS. It is a much tougher opponent than a
-30-second timer, because real fixed signals cannot be re-tuned for every situation.
+by trying every sensible combination in GREEN_OPTIONS. It is a much tougher opponent than the
+standard timer, because real fixed signals cannot be re-tuned for every situation.
 """
 
+import json
 import os
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from itertools import product
+from pathlib import Path
 from statistics import mean
+from typing import Optional, Tuple, Union
 
-from ai.fixed_timer import FIXED_GREEN, FixedTimerController
-from simulation.engine import SimulationConfig, SimulationEngine
+from ai.fixed_timer import FIXED_GREEN, FIXED_HIGHWAY_GREEN, FixedTimerController
+from simulation.engine import SimulationConfig, TrafficStats
+from simulation.stage1 import Stage1Engine
+from simulation.stage2 import Stage2Engine
 
-PATTERNS = {
-    "balanced": {"north": 1, "south": 1, "east": 1, "west": 1},
-    "east-west 5x busier": {"north": 1 / 3, "south": 1 / 3, "east": 5 / 3, "west": 5 / 3},
-}
-RATES = (0.05, 0.10, 0.15)      # vehicles per second per lane, averaged over the lanes
+OUTPUT = Path(__file__).parent.parent / "frontend" / "src" / "data" / "benchmark.json"
+
+ENGINES = {"stage1": Stage1Engine, "stage2": Stage2Engine}
+STANDARD_TIMER = {"stage1": FIXED_GREEN, "stage2": FIXED_HIGHWAY_GREEN}
+
 SEEDS = tuple(range(1, 11))
-TUNING_MINUTES = 10
-TUNING_SEEDS = (101, 102)       # picks "best fixed" on different traffic from the test
 MINUTES = 15
+TUNING_SEEDS = (101, 102)       # picks "best fixed" on different traffic from the test
+TUNING_MINUTES = 8
 GREEN_OPTIONS = (10, 15, 20, 30, 45, 60)
+
+Controller = Union[str, Tuple[float, float]]  # "adaptive", or fixed green times
+
+
+def timings_to_try(scenario: "Scenario"):
+    """Fixed timings worth testing: the busier road never gets the shorter green."""
+    for first, second in product(GREEN_OPTIONS, repeat=2):
+        if scenario.stage == "stage2":
+            sensible = first >= second
+        elif scenario.traffic == "balanced":
+            sensible = first == second
+        else:
+            sensible = first <= second
+        if sensible:
+            yield first, second
 
 
 @dataclass(frozen=True)
-class Result:
-    avg_wait: float        # seconds per vehicle, including vehicles still in the simulation
-    longest_wait: float    # seconds
-    passed: int
+class Scenario:
+    stage: str
+    traffic: str
+    rate: float   # vehicles per second on a normal lane
+    ambulance_interval: Optional[float] = None
 
 
-def simulate(controller, pattern, rate, seed, minutes=MINUTES) -> Result:
-    """Run one simulation. `controller` is "adaptive" or a pair of fixed green times."""
-    engine = SimulationEngine(SimulationConfig(spawn_rate=rate, seed=seed))
-    engine.spawner.set_direction_weights(PATTERNS[pattern])
+SCENARIOS = (
+    *(Scenario("stage1", traffic, rate)
+      for traffic in ("balanced", "east_west_heavy") for rate in (0.05, 0.10, 0.15)),
+    *(Scenario("stage2", "balanced", rate) for rate in (0.10, 0.15, 0.20)),
+)
+AMBULANCE_SCENARIO = Scenario("stage1", "balanced", 0.10, ambulance_interval=60)
+
+
+def simulate(controller: Controller, scenario: Scenario, seed: int, minutes: float = MINUTES):
+    """Run one simulation. Returns statistics for all traffic and for ambulances."""
+    engine = ENGINES[scenario.stage](SimulationConfig(
+        traffic=scenario.traffic, spawn_rate=scenario.rate, seed=seed,
+        ambulance_interval=scenario.ambulance_interval,
+    ))
     if controller != "adaptive":
-        engine.ai_controller = FixedTimerController(controller)
-
+        engine.controller = FixedTimerController(controller)
     for _ in range(round(minutes * 60 / engine.config.tick_rate)):
         engine.step()
-
-    groups = engine.stats.values()
-    waiting = [v.wait_time for v in engine.active_vehicles()]
-    return Result(
-        avg_wait=(sum(g.wait_time for g in groups) + sum(waiting))
-        / sum(g.spawned for g in groups),
-        longest_wait=max([g.longest_wait for g in groups] + waiting),
-        passed=sum(g.passed for g in groups),
-    )
+    return engine.stats()["total"], engine.ambulance_stats
 
 
-def _simulate(args):
-    return simulate(*args)
+def run_job(job) -> Tuple[TrafficStats, TrafficStats]:
+    return simulate(*job)
+
+
+def summarise(runs) -> dict:
+    return {
+        "avg_wait": round(mean(r.avg_wait for r in runs), 1),
+        "longest_wait": round(max(r.longest_wait for r in runs)),
+    }
 
 
 def main():
-    scenarios = list(product(PATTERNS, RATES))
     with ProcessPoolExecutor(max(1, (os.cpu_count() or 2) - 2)) as pool:
         def run_all(jobs):
-            return dict(zip(jobs, pool.map(_simulate, jobs, chunksize=2)))
+            jobs = list(dict.fromkeys(jobs))
+            return dict(zip(jobs, pool.map(run_job, jobs, chunksize=2)))
 
-        tuning = run_all([
-            (greens, pattern, rate, seed, TUNING_MINUTES)
-            for pattern, rate in scenarios
-            for greens in product(GREEN_OPTIONS, repeat=2)
-            if pattern != "balanced" or greens[0] == greens[1]
+        tuning = run_all(
+            (greens, scenario, seed, TUNING_MINUTES)
+            for scenario in SCENARIOS
+            for greens in timings_to_try(scenario)
             for seed in TUNING_SEEDS
-        ])
-        best = {}
-        for pattern, rate in scenarios:
-            options = {g for g, p, r, *_ in tuning if (p, r) == (pattern, rate)}
-            best[pattern, rate] = min(options, key=lambda g: mean(
-                tuning[g, pattern, rate, s, TUNING_MINUTES].avg_wait for s in TUNING_SEEDS))
-
-        results = run_all(list(dict.fromkeys(
-            (controller, pattern, rate, seed)
-            for pattern, rate in scenarios
-            for controller in ("adaptive", FIXED_GREEN, best[pattern, rate])
+        )
+        best = {
+            scenario: min(timings_to_try(scenario), key=lambda greens: mean(
+                tuning[greens, scenario, s, TUNING_MINUTES][0].avg_wait for s in TUNING_SEEDS))
+            for scenario in SCENARIOS
+        }
+        results = run_all(
+            (controller, scenario, seed)
+            for scenario in (*SCENARIOS, AMBULANCE_SCENARIO)
+            for controller in dict.fromkeys(
+                ("adaptive", STANDARD_TIMER[scenario.stage],
+                 best.get(scenario, STANDARD_TIMER[scenario.stage])))
             for seed in SEEDS
-        )))
+        )
 
-    print(f"Average wait in seconds (longest wait). {len(SEEDS)} runs of {MINUTES} minutes each.\n")
-    print(f"{'traffic':22}{'rate':>5}  {'fixed 30 s':>14}{'best fixed':>14}{'':10}"
-          f"{'adaptive':>14}{'vs 30 s':>9}{'vs best':>9}")
-    for pattern, rate in scenarios:
-        def summary(controller):
-            runs = [results[controller, pattern, rate, s] for s in SEEDS]
-            return mean(r.avg_wait for r in runs), max(r.longest_wait for r in runs)
+    def summary(controller, scenario, ambulances=0):
+        return summarise([results[controller, scenario, s][ambulances] for s in SEEDS])
 
-        fixed, tuned, adaptive = (
-            summary(c) for c in (FIXED_GREEN, best[pattern, rate], "adaptive"))
-        cells = [f"{w:.1f} ({m:.0f})" for w, m in (fixed, tuned, adaptive)]
-        greens = "{}/{} s".format(*best[pattern, rate])
-        print(f"{pattern:22}{rate:5.2f}  {cells[0]:>14}{cells[1]:>14} {greens:9}{cells[2]:>14}"
-              f"{adaptive[0] / fixed[0] - 1:>9.0%}{adaptive[0] / tuned[0] - 1:>9.0%}")
+    report = {
+        "runs": len(SEEDS),
+        "minutes": MINUTES,
+        "scenarios": [
+            {
+                "stage": s.stage, "traffic": s.traffic, "rate": s.rate,
+                "fixed": {**summary(STANDARD_TIMER[s.stage], s),
+                          "greens": STANDARD_TIMER[s.stage]},
+                "best_fixed": {**summary(best[s], s), "greens": best[s]},
+                "adaptive": summary("adaptive", s),
+            }
+            for s in SCENARIOS
+        ],
+        "ambulance": {
+            "interval": AMBULANCE_SCENARIO.ambulance_interval,
+            "rate": AMBULANCE_SCENARIO.rate,
+            "fixed": summary(FIXED_GREEN, AMBULANCE_SCENARIO, ambulances=1),
+            "adaptive": summary("adaptive", AMBULANCE_SCENARIO, ambulances=1),
+        },
+    }
+    OUTPUT.parent.mkdir(exist_ok=True)
+    OUTPUT.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n")
+    print_report(report)
+
+
+def print_report(report: dict):
+    def cell(result):
+        return f"{result['avg_wait']:.1f} ({result['longest_wait']})"
+
+    print(f"Average wait in seconds (longest wait). "
+          f"{report['runs']} runs of {report['minutes']} minutes each.\n")
+    print(f"{'scenario':32}{'standard timer':>16}{'best fixed timer':>28}{'adaptive':>12}"
+          f"{'vs standard':>13}{'vs best':>9}")
+    for row in report["scenarios"]:
+        wait = row["adaptive"]["avg_wait"]
+        greens = "{:.0f}/{:.0f} s".format(*row["best_fixed"]["greens"])
+        print(f"{row['stage'] + ' ' + row['traffic']:26}{row['rate']:6.2f}"
+              f"{cell(row['fixed']):>16}{cell(row['best_fixed']):>18}{greens:>10}"
+              f"{cell(row['adaptive']):>12}"
+              f"{wait / row['fixed']['avg_wait'] - 1:>13.0%}"
+              f"{wait / row['best_fixed']['avg_wait'] - 1:>9.0%}")
+    ambulance = report["ambulance"]
+    print(f"\nAmbulances: {cell(ambulance['fixed'])} with the fixed timer, "
+          f"{cell(ambulance['adaptive'])} with priority")
 
 
 if __name__ == "__main__":

@@ -5,13 +5,12 @@ SmartFlow Backend — FastAPI Entry Point
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from api.routes import router as api_router
-from api.websocket import router as ws_router
+from api.routes import router
 
 app = FastAPI(
     title="SmartFlow API",
     description="Smart Traffic Management Optimizer — Stage 1 + Stage 2",
-    version="0.2.0",
+    version="1.0.0",
 )
 
 # CORS — allow frontend dev server
@@ -23,9 +22,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Register routers
-app.include_router(api_router, prefix="/api")
-app.include_router(ws_router)
+app.include_router(router)
 
 
 @app.get("/")

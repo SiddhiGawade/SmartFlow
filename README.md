@@ -81,9 +81,11 @@ SmartFlow/
 │   ├── benchmark.py             # Adaptive vs fixed-timer comparison
 │   ├── tests/                   # Automated tests
 │   ├── simulation/
-│   │   ├── engine.py            # Simulation loop & clock
-│   │   ├── highway_engine.py    # Stage 2 highway simulation
-│   │   ├── road.py              # Road layout & Lane class
+│   │   ├── engine.py            # Simulation loop, shared by all stages
+│   │   ├── stage1.py            # Single intersection
+│   │   ├── stage2.py            # Highway with service roads
+│   │   ├── comparison.py        # Fixed vs adaptive, side by side
+│   │   ├── road.py              # Lanes, turns & merging
 │   │   ├── vehicle.py           # Vehicle movement
 │   │   ├── intersection.py      # Intersection + Signal classes
 │   │   └── spawner.py           # Vehicle spawner
@@ -91,11 +93,10 @@ SmartFlow/
 │   │   ├── base.py              # Controller interface
 │   │   ├── adaptive.py          # Adaptive controller
 │   │   └── fixed_timer.py       # Baseline fixed-timer controller
-│   ├── api/
-│   │   ├── routes.py            # REST endpoints
-│   │   └── websocket.py         # WebSocket handler
-│   └── models/
-│       └── schemas.py           # Pydantic models for API
+│   └── api/
+│       ├── routes.py            # Endpoints
+│       ├── session.py           # One private simulation per visitor
+│       └── messages.py          # Commands the browser can send
 ├── frontend/
 │   ├── src/
 │   │   ├── components/          # Canvas, ControlPanel, Dashboard, etc.
@@ -153,14 +154,38 @@ Open **http://localhost:5173** to view the simulation.
 
 ## 🔌 API Endpoints
 
-| Method | Endpoint | Description |
-|---|---|---|
-| `WS` | `/ws/simulation` | Real-time simulation state stream |
-| `POST` | `/api/simulation/start` | Start a new simulation run |
-| `POST` | `/api/simulation/pause` | Pause / Resume simulation |
-| `POST` | `/api/simulation/stop` | Stop simulation |
-| `POST` | `/api/simulation/config` | Update spawn rates, AI mode, etc. |
-| `GET` | `/api/simulation/stats` | Get aggregate statistics |
+Every WebSocket connection gets its own private simulation, which ends when the connection closes.
+
+| Endpoint | Simulation |
+|---|---|
+| `WS /ws/stage1` | Single 4-way intersection (also used by the Problem and Ambulance pages) |
+| `WS /ws/stage2` | Highway with three service-road crossings |
+| `WS /ws/compare` | Fixed timer and adaptive signals side by side, on identical traffic |
+| `GET /health` | Server status |
+
+Control it by sending JSON:
+
+```json
+{"action": "start", "settings": {"ai_mode": "adaptive", "spawn_rate": 0.12}}
+```
+
+| Action | Effect |
+|---|---|
+| `start` | Begin a new run with the given settings |
+| `pause`, `resume`, `stop` | Control the run |
+| `configure` | Change settings while running |
+| `ambulance` | Send an ambulance |
+
+| Setting | Values |
+|---|---|
+| `ai_mode` | `adaptive` or `fixed` |
+| `traffic` | `balanced`, `east_west_heavy` or `north_south_heavy` (Stage 1) |
+| `spawn_rate` | Vehicles per second on a normal lane, 0 to 0.5 |
+| `speed_multiplier` | 0.25 to 5 (up to 20 for the comparison) |
+| `ambulance_interval` | Seconds between automatic ambulances, 20 to 600, or `null` |
+| `seed` | Any whole number, to repeat the same traffic |
+
+The server answers with a `layout` message, then about ten `state` messages per second.
 
 ---
 
