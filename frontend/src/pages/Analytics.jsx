@@ -1,8 +1,6 @@
-import { useState } from 'react';
-
-import LeftSidebar from '../components/LeftSidebar.jsx';
 import LiveComparison from '../components/LiveComparison.jsx';
 import PublishedResults from '../components/PublishedResults.jsx';
+import StoryNav from '../components/StoryNav.jsx';
 import benchmark from '../data/benchmark.json';
 import { groupResults, reductionRange } from '../simulation/comparison.js';
 import { seconds } from '../simulation/describe.js';
@@ -30,17 +28,11 @@ const HEADLINES = [
 ];
 
 export default function Analytics() {
-  const [menuOpen, setMenuOpen] = useState(false);
-
   return (
     <div className="analytics-container">
-      <LeftSidebar
-        isOpen={menuOpen}
-        toggleSidebar={() => setMenuOpen(!menuOpen)}
-        activePage="analytics"
-      />
+      <StoryNav page="analytics" onPage />
 
-      <main className={`analytics-content ${menuOpen ? 'sidebar-open' : ''}`}>
+      <main className="analytics-content">
         <header className="analytics-header">
           <h1>Does it work?</h1>
           <p>Adaptive signals compared with a fixed timer. All figures come from simulations.</p>

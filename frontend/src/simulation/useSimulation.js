@@ -9,15 +9,15 @@ import { Roads } from './roads.js';
  * Runs a private simulation on the backend.
  *
  * `path` is the WebSocket path. `initialSettings` are sent with "start". `map` (from
- * roads.js) is needed only when the simulation is drawn. `onState` is called with every
- * update, and must be a stable function.
+ * roads.js) is needed only when the simulation is drawn, and makes it start by itself.
+ * `onState` is called with every update, and must be a stable function.
  *
  * Give `playback` to the 3D scene; it holds vehicle movement, which changes far too often
  * for React state. Everything else is in `state`, which is the backend's latest update.
  */
 export function useSimulation(
   path,
-  { map = null, initialSettings = {}, autoStart = false, onState = null } = {},
+  { map = null, initialSettings = {}, autoStart = map !== null, onState = null } = {},
 ) {
   const [playback] = useState(() => new Playback());
   const [connection, setConnection] = useState('connecting');
@@ -37,7 +37,7 @@ export function useSimulation(
         setConnection(next);
         if (next === 'lost') {
           if (status !== 'stopped') {
-            setNotice('The connection was lost, so the simulation was reset. Press Start to run it again.');
+            setNotice('The connection was lost, so the simulation was reset. Press play to run it again.');
           }
           status = 'stopped';
           setState((last) => last && { ...last, status });

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
-import { Html, useTexture } from '@react-three/drei';
+import { useTexture } from '@react-three/drei';
 import { Color, Object3D, RepeatWrapping, SRGBColorSpace } from 'three';
 
 import brick from '../assets/textures/brick_wall.jpg';
@@ -35,11 +35,6 @@ export default function Surroundings({ map }) {
       </Copies>
       <Buildings plots={plots.filter((plot) => plot.building)} />
       <Trees plots={plots.filter((plot) => !plot.building)} />
-      {map.labels?.map(({ text, x, z }) => (
-        <Html key={text} position={[x, 1, z]} center zIndexRange={[5, 0]} className="scene-label">
-          {text}
-        </Html>
-      ))}
     </>
   );
 }
