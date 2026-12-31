@@ -1,12 +1,16 @@
 """The server: private simulations over WebSocket."""
 
+import os
+import subprocess
+import sys
 import time
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from api import session
+from api import origins, session
 from main import app
 
 # These tests measure real time, so they must not compete with each other for the CPU
@@ -160,3 +164,48 @@ def test_comparison_uses_the_same_traffic(client):
         state = next_state(ws, lambda s: s["time"] >= 30)
         fixed, adaptive = state["results"]["fixed"], state["results"]["adaptive"]
         assert fixed["spawned"] == adaptive["spawned"] > 0
+
+
+@pytest.mark.parametrize("origin, allowed", [
+    ("https://smart-flow-wine.vercel.app", True),
+    ("https://smart-flow-git-feat-x-siddhi-gawades-projects.vercel.app", True),
+    ("https://smart-flow-8nq3k1-siddhi-gawades-projects.vercel.app", True),
+    ("https://smart-flow-wine.vercel.app.evil.example", False),
+    ("https://evil.example/https://smart-flow-wine.vercel.app", False),
+    ("https://smart-flow-wineXvercel.app", False),
+    ("https://smart-flow-copy.vercel.app", False),
+    ("http://smart-flow-wine.vercel.app", False),
+    ("http://localhost:5173", False),
+    ("null", False),
+    (None, False),
+])
+def test_only_our_site_may_connect(client, monkeypatch, origin, allowed):
+    monkeypatch.setattr(origins, "ALLOWED_ORIGINS", origins.SITE)
+    headers = {"origin": origin} if origin else {}
+    if allowed:
+        with client.websocket_connect("/ws/stage1", headers=headers) as ws:
+            assert ws.receive_json()["type"] == "layout"
+    else:
+        with pytest.raises(WebSocketDisconnect):
+            with client.websocket_connect("/ws/stage1", headers=headers):
+                pass
+        assert session.Session.active == 0
+
+
+@pytest.mark.parametrize("on_render, expected", [(True, "False True"), (False, "True True")])
+def test_the_limit_applies_only_on_render(on_render, expected):
+    """Decided when the server starts, so this needs a new Python process."""
+    env = {k: v for k, v in os.environ.items() if k != "RENDER"}
+    if on_render:
+        env["RENDER"] = "true"
+    code = """
+from fastapi.testclient import TestClient
+from main import app
+client = TestClient(app)
+for site in ("http://localhost:5173", "https://smart-flow-wine.vercel.app"):
+    reply = client.get("/health", headers={"origin": site})
+    print("access-control-allow-origin" in reply.headers, end=" ")
+"""
+    result = subprocess.run([sys.executable, "-W", "ignore", "-c", code], env=env, text=True,
+                            capture_output=True, cwd=Path(__file__).parent.parent, check=True)
+    assert result.stdout.strip() == expected
