@@ -1,47 +1,23 @@
 """
-Fixed-timer controller (baseline for comparison).
-Simple round-robin with fixed 30s per phase.
+Fixed-timer controller: the traditional signal, used as the baseline.
 """
 
-from typing import Dict, Any, Tuple
-from simulation.road import Direction, PHASE_NS, PHASE_EW
-from ai.base import BaseAIController
+from typing import Tuple
 
-FIXED_GREEN_TIME = 30  # fixed 30-second green for each pair
+from ai.base import Decision, SignalController, SignalView
+
+FIXED_GREEN = (30.0, 30.0)           # seconds: north-south, east-west
+FIXED_HIGHWAY_GREEN = (35.0, 15.0)   # seconds: highway, service road
 
 
-class FixedTimerController(BaseAIController):
-    """
-    Simple fixed-timer round-robin controller.
-    Used as a baseline to compare against the smart AI controller.
-    Alternates between NS and EW with fixed duration.
-    """
+class FixedTimerController(SignalController):
+    """Gives each phase the same green time every cycle, whatever the traffic."""
 
-    def __init__(self):
-        self._last_green = "ns"  # track which pair was last green
+    def __init__(self, green_times: Tuple[float, float] = FIXED_GREEN):
+        self.green_times = green_times
 
-    def decide(self, lane_metrics: Dict[Direction, Dict[str, Any]]) -> Dict[Direction, Dict[str, Any]]:
-        """Always alternate between NS and EW with fixed timer."""
+    def decide(self, view: SignalView) -> Decision:
+        return Decision(self.time_left(view) <= 1e-6, "fixed timer")
 
-        # Determine which pair was last green from metrics
-        ns_was_green = any(
-            lane_metrics.get(d, {}).get("signal_state") in ("green", "yellow")
-            for d in (Direction.NORTH, Direction.SOUTH)
-        )
-
-        if ns_was_green:
-            # Switch to EW
-            green_pair = PHASE_EW
-        else:
-            # Switch to NS
-            green_pair = PHASE_NS
-
-        result = {}
-        red_pair = tuple(d for d in Direction if d not in green_pair)
-
-        for d in green_pair:
-            result[d] = {"state": "green", "timer": FIXED_GREEN_TIME}
-        for d in red_pair:
-            result[d] = {"state": "red", "timer": 0}
-
-        return result
+    def time_left(self, view: SignalView) -> float:
+        return self.green_times[view.phase] - view.green_time

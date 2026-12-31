@@ -1,56 +1,44 @@
 """
-Vehicle Spawner — generates vehicles at configurable rates.
+Vehicle Spawner — generates random arrivals at configurable rates.
 """
 
 import random
-from typing import List, Dict
+from typing import Dict, Iterable, List, Optional
+
 from simulation.vehicle import Vehicle
-from simulation.road import Direction
 
 
 class VehicleSpawner:
     """
-    Spawns vehicles into lanes at configurable per-direction rates.
-    Supports uneven traffic patterns for testing.
+    Random arrivals for a set of directions.
+
+    Each spawner has its own random generator, so two simulations with the same
+    seed receive exactly the same traffic whatever their signals do.
     """
 
-    def __init__(self, spawn_rate: float = 0.3,
-                 direction_weights: Dict[Direction, float] | None = None):
+    def __init__(self, spawn_rate: float, min_speed: float, max_speed: float,
+                 seed: Optional[int] = None):
         """
-        Args:
-            spawn_rate: base probability (0-1) per tick.
-            direction_weights: relative weight per direction.
-                e.g. {NORTH: 2.0, SOUTH: 1.0, EAST: 0.5, WEST: 0.5}
-                Higher weight = more vehicles from that direction.
+        spawn_rate: average vehicles per second in each lane (0-1).
+        min_speed, max_speed: range of drivers' preferred speeds in km/h.
         """
-        self.spawn_rate = spawn_rate
-        self.direction_weights = direction_weights or {d: 1.0 for d in Direction}
+        self.speeds = (min_speed / 3.6, max_speed / 3.6)
+        self.direction_weights: Dict[str, float] = {}
+        self._random = random.Random(seed)
+        self.set_spawn_rate(spawn_rate)
 
-    def maybe_spawn(self, directions: List[Direction]) -> List[Vehicle]:
-        """
-        For each direction, randomly decide whether to spawn a vehicle.
-        Returns a list of newly spawned vehicles.
-        """
-        new_vehicles = []
+    def spawn(self, directions: Iterable, dt: float) -> List[Vehicle]:
+        """Vehicles arriving during the next dt seconds."""
+        arrivals = []
         for direction in directions:
-            weight = self.direction_weights.get(direction, 1.0)
-            effective_rate = min(1.0, self.spawn_rate * weight)
-
-            if random.random() < effective_rate:
-                v = Vehicle(direction=direction, speed=random.uniform(25.0, 45.0))
-                new_vehicles.append(v)
-
-        return new_vehicles
+            rate = self.spawn_rate * self.direction_weights.get(direction.value, 1.0)
+            if self._random.random() < rate * dt:
+                arrivals.append(Vehicle(direction, self._random.uniform(*self.speeds)))
+        return arrivals
 
     def set_spawn_rate(self, rate: float):
-        """Update spawn rate (0.0 = no spawning, 1.0 = every tick)."""
         self.spawn_rate = max(0.0, min(1.0, rate))
 
     def set_direction_weights(self, weights: Dict[str, float]):
-        """Update direction weights from string keys."""
-        for key, val in weights.items():
-            try:
-                d = Direction(key)
-                self.direction_weights[d] = max(0.0, val)
-            except ValueError:
-                pass
+        """Relative traffic per direction, e.g. {"north": 2.0, "east": 0.5}."""
+        self.direction_weights.update({d: max(0.0, w) for d, w in weights.items()})

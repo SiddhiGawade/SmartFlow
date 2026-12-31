@@ -6,14 +6,10 @@ from fastapi import APIRouter
 from models.schemas import (
     SimulationConfigRequest,
     SimulationStartRequest,
-    SimulationStatsResponse,
     MessageResponse,
 )
 from simulation.engine import SimulationEngine, SimulationConfig
 from simulation.highway_engine import HighwaySimulationEngine, HwySimulationConfig
-from ai.rule_based import RuleBasedController
-from ai.fixed_timer import FixedTimerController
-from ai.highway_rule_based import HighwayRuleBasedController
 
 router = APIRouter()
 
@@ -32,16 +28,6 @@ def get_highway_engine() -> HighwaySimulationEngine | None:
     return highway_engine
 
 
-def _get_ai_controller(mode: str):
-    """Factory for AI controllers."""
-    if mode == "rule_based":
-        return RuleBasedController()
-    elif mode == "fixed":
-        return FixedTimerController()
-    else:
-        return RuleBasedController()
-
-
 # ═══════════════════════════════════════════════════════════
 #  STAGE 1 ENDPOINTS
 # ═══════════════════════════════════════════════════════════
@@ -51,24 +37,12 @@ async def start_simulation(body: SimulationStartRequest = SimulationStartRequest
     """Start a new simulation run."""
     global engine
 
-    config = SimulationConfig()
-    if body.config:
-        if body.config.spawn_rate is not None:
-            config.spawn_rate = body.config.spawn_rate
-        if body.config.speed_multiplier is not None:
-            config.speed_multiplier = body.config.speed_multiplier
-        if body.config.ai_mode is not None:
-            config.ai_mode = body.config.ai_mode
-        if body.config.lane_length is not None:
-            config.lane_length = body.config.lane_length
-
-    engine = SimulationEngine(config=config)
-    engine.ai_controller = _get_ai_controller(config.ai_mode)
-    engine.create_default_intersection()
+    settings = body.config.model_dump(exclude_none=True) if body.config else {}
+    engine = SimulationEngine(SimulationConfig(**settings))
     engine.is_running = True
 
     return MessageResponse(
-        message=f"Simulation started with AI mode: {config.ai_mode}",
+        message=f"Simulation started with AI mode: {engine.config.ai_mode}",
         status="running",
     )
 
@@ -100,13 +74,7 @@ async def update_config(body: SimulationConfigRequest):
     if engine is None:
         return MessageResponse(message="No simulation running", status="error")
 
-    updates = body.model_dump(exclude_none=True)
-
-    # If AI mode changed, swap controller
-    if "ai_mode" in updates:
-        engine.ai_controller = _get_ai_controller(updates["ai_mode"])
-
-    engine.update_config(**updates)
+    engine.update_config(body.spawn_rate, body.speed_multiplier, body.ai_mode)
     return MessageResponse(message="Configuration updated", status="ok")
 
 
@@ -140,23 +108,15 @@ async def start_highway_simulation(body: SimulationStartRequest = SimulationStar
     """Start a new Stage 2 highway simulation."""
     global highway_engine
 
-    config = HwySimulationConfig()
-    if body.config:
-        if body.config.spawn_rate is not None:
-            config.highway_spawn_rate = body.config.spawn_rate
-            config.service_spawn_rate = body.config.spawn_rate * 0.5
-        if body.config.speed_multiplier is not None:
-            config.speed_multiplier = body.config.speed_multiplier
-        if body.config.ai_mode is not None:
-            config.ai_mode = body.config.ai_mode
-
-    highway_engine = HighwaySimulationEngine(config=config)
-    highway_engine.ai_controller = HighwayRuleBasedController()
-    highway_engine.create_highway_crossings()
+    settings = body.config or SimulationConfigRequest()
+    highway_engine = HighwaySimulationEngine(HwySimulationConfig(
+        **settings.model_dump(include={"lane_length"}, exclude_none=True)
+    ))
+    highway_engine.update_config(settings.spawn_rate, settings.speed_multiplier, settings.ai_mode)
     highway_engine.is_running = True
 
     return MessageResponse(
-        message=f"Stage 2 Highway simulation started",
+        message="Stage 2 Highway simulation started",
         status="running",
     )
 
@@ -188,14 +148,7 @@ async def update_highway_config(body: SimulationConfigRequest):
     if highway_engine is None:
         return MessageResponse(message="No highway simulation running", status="error")
 
-    updates = {}
-    if body.spawn_rate is not None:
-        updates["highway_spawn_rate"] = body.spawn_rate
-        updates["service_spawn_rate"] = body.spawn_rate * 0.5
-    if body.speed_multiplier is not None:
-        updates["speed_multiplier"] = body.speed_multiplier
-
-    highway_engine.update_config(**updates)
+    highway_engine.update_config(body.spawn_rate, body.speed_multiplier, body.ai_mode)
     return MessageResponse(message="Highway configuration updated", status="ok")
 
 

@@ -1,35 +1,44 @@
 """
-Abstract base class for AI signal controllers.
+Interface for signal controllers.
 """
 
 from abc import ABC, abstractmethod
-from typing import Dict, Any
-from simulation.road import Direction
+from dataclasses import dataclass
+from typing import Optional
 
 
-class BaseAIController(ABC):
-    """
-    Interface for all AI signal controllers.
-    Swap implementations without changing the engine.
-    """
+@dataclass(frozen=True)
+class PhaseDemand:
+    """Traffic on the roads of one phase that has not crossed the stop line."""
+
+    vehicles: int
+    nearest: float    # metres from the stop line to the closest vehicle (inf if none)
+
+
+@dataclass(frozen=True)
+class SignalView:
+    """What a controller sees while a phase is green."""
+
+    phase: int                # index of the green phase
+    green_time: float         # seconds it has been green
+    conflict_time: float      # seconds the other road has had demand during this green
+    current: PhaseDemand
+    other: PhaseDemand
+
+
+@dataclass(frozen=True)
+class Decision:
+    switch: bool
+    reason: str               # shown to viewers
+
+
+class SignalController(ABC):
+    """Decides, many times per second, whether the current green should end."""
 
     @abstractmethod
-    def decide(self, lane_metrics: Dict[Direction, Dict[str, Any]]) -> Dict[Direction, Dict[str, Any]]:
-        """
-        Given current lane metrics, return new signal timings.
+    def decide(self, view: SignalView) -> Decision:
+        ...
 
-        Args:
-            lane_metrics: {
-                Direction.NORTH: { "queue_length": 5, "signal_state": "red", "cycles_since_green": 2 },
-                ...
-            }
-
-        Returns:
-            {
-                Direction.NORTH: { "state": "green", "timer": 25 },
-                Direction.SOUTH: { "state": "green", "timer": 25 },
-                Direction.EAST:  { "state": "red",   "timer": 0 },
-                Direction.WEST:  { "state": "red",   "timer": 0 },
-            }
-        """
-        pass
+    @abstractmethod
+    def time_left(self, view: SignalView) -> Optional[float]:
+        """Longest the current green can still last, or None if there is no limit."""
