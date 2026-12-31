@@ -1,12 +1,11 @@
-import JunctionStats from '../components/JunctionStats.jsx';
 import SimulationPage from '../components/SimulationPage.jsx';
+import { seconds } from '../simulation/describe.js';
 import { AMOUNTS, ROADS } from '../simulation/junction.js';
 import { MAPS } from '../simulation/roads.js';
 import { useSimulation } from '../simulation/useSimulation.js';
 
 const OPTIONS = {
   map: MAPS.stage1,
-  autoStart: true,
   initialSettings: {
     ai_mode: 'fixed',
     traffic: 'north_south_heavy',
@@ -17,27 +16,24 @@ const OPTIONS = {
 
 export default function Problem() {
   const simulation = useSimulation('/ws/stage1', OPTIONS);
-  const junction = simulation.state?.intersections.main;
+  const { total } = simulation.state?.stats ?? {};
+  const wasted = simulation.state?.intersections.main.wasted_green;
 
   return (
     <SimulationPage
       page="problem"
-      title="The Problem"
-      alert
-      intro="A traditional signal follows a fixed timer. Empty roads get a green light while busy roads wait."
+      title="A fixed timer"
+      intro="This signal follows a timer. It cannot see which road is busy."
       map={MAPS.stage1}
       simulation={simulation}
+      roads={ROADS}
       amounts={AMOUNTS}
-      overlay={
-        junction?.wasting >= 2 && (
-          <div className="wasted-time-toast">
-            Wasted green time: {Math.floor(junction.wasting)} s
-            <span>Nobody is using the {ROADS[junction.phase].name} green light</span>
-          </div>
-        )
-      }
-    >
-      <JunctionStats state={simulation.state} title="Fixed timer" />
-    </SimulationPage>
+      figures={[
+        ['Average wait', seconds(total?.avg_wait)],
+        ['Green light nobody used', seconds(wasted)],
+        ['Longest wait', seconds(total?.longest_wait)],
+        ['Vehicles passed', total?.passed ?? 0],
+      ]}
+    />
   );
 }

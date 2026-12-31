@@ -1,19 +1,31 @@
 import { Component, useState } from 'react';
 
 import SimulationScene from '../scene/SimulationScene.jsx';
-import { clock } from '../simulation/describe.js';
+import { describeMoment } from '../simulation/captions.js';
+import BottomSheet from './BottomSheet.jsx';
+import CaptionBar from './CaptionBar.jsx';
 import ConnectionStatus from './ConnectionStatus.jsx';
-import LeftSidebar from './LeftSidebar.jsx';
-import { Choice, RunControls, Section } from './panel.jsx';
-import RightSidebar from './RightSidebar.jsx';
+import Dock, { NextLink } from './Dock.jsx';
+import { useMediaQuery } from './hooks.js';
+import { Choice, Stat } from './panel.jsx';
+import ResultCard from './ResultCard.jsx';
+import { RestartButton, RunButton } from './RunButton.jsx';
+import SignalCard, { Queues, SignalNow } from './SignalCard.jsx';
+import StoryNav from './StoryNav.jsx';
 import './SimulationPage.css';
 
-const PANEL_WIDTH = 340;
 const VIEWS = [
-  { value: 'top', label: 'Top view' },
-  { value: 'side', label: 'Side view' },
+  { value: 'side', label: 'City' },
+  { value: 'top', label: 'Map' },
 ];
 const SPEEDS = [1, 2, 5].map((value) => ({ value, label: `${value}×` }));
+const INTRO_TIME = 5; // simulated seconds
+
+// How many pixels at the top and bottom are hidden behind the controls
+const COVERED = { top: 70, bottom: 140 };
+const COVERED_ON_PHONE = { top: 56, bottom: 220 };
+
+const labelOf = (options, value) => options.find((option) => option.value === value)?.label;
 
 /** Keeps the controls and figures usable if the 3D view cannot be shown. */
 class SceneErrorBoundary extends Component {
@@ -36,73 +48,149 @@ class SceneErrorBoundary extends Component {
 /**
  * A page with a 3D simulation and its controls.
  *
- * `simulation` comes from useSimulation. `amounts` are the choices for how much traffic
- * there is. `children` are extra panel sections and `overlay` is shown over the scene.
+ * page        id of the step in data/story.js
+ * intro       the first caption
+ * simulation  from useSimulation
+ * junctions   { id, name } of every junction; the visitor can choose one if there are more
+ * roads       the two roads at each junction (simulation/junction.js)
+ * amounts     choices for how much traffic there is, and `patterns` for which road is busier
+ * figures     [label, value] pairs, the most important first
+ * action      an extra control
  */
 export default function SimulationPage({
-  page, title, alert, map, simulation, amounts, overlay, intro, children,
+  page, title, intro, map, simulation, junctions = [{ id: 'main' }], roads, amounts, patterns,
+  figures, action,
 }) {
-  const [view, setView] = useState({ name: 'top' });
-  const [panelOpen, setPanelOpen] = useState(() => window.innerWidth > 800);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const { playback, settings, configure, state } = simulation;
-  const panelBeside = panelOpen && window.innerWidth > 800;
+  const [view, setView] = useState({ name: 'side' });
+  const [junction, setJunction] = useState(junctions[Math.floor(junctions.length / 2)].id);
+  const phone = useMediaQuery('(max-width: 760px)');
+  const { playback, settings, configure, state, status } = simulation;
+
+  const started = state && status !== 'stopped' && state.time > INTRO_TIME;
+  const caption = started ? describeMoment(state, junction, roads) : { text: intro };
+
+  const junctionChoice = junctions.length > 1 && (
+    <Choice
+      label="Crossing"
+      options={junctions.map(({ id, name }) => ({ value: id, label: name }))}
+      value={junction}
+      onChange={setJunction}
+    />
+  );
+  const amount = (
+    <Choice
+      label="Traffic"
+      options={amounts}
+      value={settings.spawn_rate}
+      onChange={(spawn_rate) => configure({ spawn_rate })}
+    />
+  );
+  const pattern = patterns && (
+    <Choice
+      label="Busier road"
+      options={patterns}
+      value={settings.traffic}
+      onChange={(traffic) => configure({ traffic })}
+    />
+  );
+  const speed = (
+    <Choice
+      label="Speed"
+      hideLabel={!phone}
+      options={SPEEDS}
+      value={settings.speed_multiplier}
+      onChange={(speed_multiplier) => configure({ speed_multiplier })}
+    />
+  );
+  const camera = (
+    <Choice
+      label="Camera"
+      options={VIEWS}
+      value={view.name}
+      onChange={(name) => setView({ name })}
+    />
+  );
 
   return (
     <div className="simulation-page">
-      <LeftSidebar
-        isOpen={menuOpen}
-        toggleSidebar={() => setMenuOpen(!menuOpen)}
-        activePage={page}
-      />
-
       <main className="scene-area">
         <SceneErrorBoundary>
           <SimulationScene
             map={map}
             playback={playback}
             view={view}
-            coveredRight={panelBeside ? PANEL_WIDTH : 0}
+            covered={phone ? COVERED_ON_PHONE : COVERED}
+            selected={junction}
+            onSelect={setJunction}
           />
         </SceneErrorBoundary>
-        <div className="scene-messages" style={{ right: panelBeside ? PANEL_WIDTH : 0 }}>
-          <ConnectionStatus simulation={simulation} />
-          {overlay}
-        </div>
       </main>
 
-      <RightSidebar
-        isOpen={panelOpen}
-        toggleSidebar={() => setPanelOpen(!panelOpen)}
-        title={title}
-        alert={alert}
-      >
-        {intro && <p className="panel-intro">{intro}</p>}
-        <Section title={`Simulation ${clock(state?.time ?? 0)}`}>
-          <RunControls simulation={simulation} />
-        </Section>
-        {children}
-        <Section title="Settings">
-          <Choice
-            label="Traffic"
-            options={amounts}
-            value={settings.spawn_rate}
-            onChange={(spawn_rate) => configure({ spawn_rate })}
+      <StoryNav page={page} />
+
+      <div className="scene-messages">
+        <ConnectionStatus simulation={simulation} />
+      </div>
+
+      {!phone && (
+        <>
+          <SignalCard title={title} state={state} junction={junction} roads={roads}>
+            {junctionChoice}
+          </SignalCard>
+          <ResultCard figures={figures} />
+        </>
+      )}
+
+      <div className="hud-bottom">
+        <CaptionBar {...caption} />
+        {phone ? (
+          <BottomSheet
+            summary={
+              <>
+                <h1 className="visually-hidden">{title}</h1>
+                <div className="sheet-figures">
+                  <SignalNow state={state} junction={junction} roads={roads} />
+                  <dl><Stat label={figures[0][0]} value={figures[0][1]} /></dl>
+                </div>
+                <div className="sheet-controls">
+                  <RunButton simulation={simulation} />
+                  <RestartButton simulation={simulation} />
+                  {action}
+                  <NextLink page={page} />
+                </div>
+              </>
+            }
+          >
+            {junctionChoice}
+            {amount}
+            {pattern}
+            {speed}
+            {camera}
+            <h2>Vehicles waiting</h2>
+            <Queues junction={state?.intersections[junction]} roads={roads} />
+            <h2>So far</h2>
+            <dl>
+              {figures.map(([label, value]) => <Stat key={label} label={label} value={value} />)}
+            </dl>
+          </BottomSheet>
+        ) : (
+          <Dock
+            page={page}
+            simulation={simulation}
+            action={action}
+            settings={[
+              { name: 'Speed', control: speed },
+              {
+                name: 'Traffic',
+                value: labelOf(amounts, settings.spawn_rate),
+                control: <>{amount}{pattern}</>,
+                menu: true,
+              },
+              { name: 'Camera', value: labelOf(VIEWS, view.name), control: camera, menu: true },
+            ]}
           />
-          <Choice
-            label="Speed"
-            options={SPEEDS}
-            value={settings.speed_multiplier}
-            onChange={(speed_multiplier) => configure({ speed_multiplier })}
-          />
-          <Choice
-            label="Camera"
-            options={VIEWS}
-            value={view.name}
-            onChange={(name) => setView({ name })}
-          />
-        </Section>
-      </RightSidebar>
+        )}
+      </div>
     </div>
   );
 }

@@ -240,13 +240,15 @@ One branch per phase. Test the Vercel preview before merging, because pushing to
 **Result:** met. The landing page's JavaScript went from 1.6 MB to 238 KB (77 KB compressed). All pages were tested in Chromium at phone and laptop sizes.
 
 ### U2: New simulation screen
-- [ ] Build `StoryNav`, `SignalCard`, `ResultCard`, `CaptionBar`, `Dock` and the phone `BottomSheet`
-- [ ] Move Problem, Stage 1, Stage 2 and Ambulance onto them
-- [ ] Remove `LeftSidebar` and `RightSidebar`
-- [ ] Start every simulation automatically
-- [ ] Highway: pick a crossing by tapping it, instead of listing all three at once
+- [x] Build `StoryNav`, `SignalCard`, `ResultCard`, `CaptionBar`, `Dock` and the phone `BottomSheet`
+- [x] Move Problem, Stage 1, Stage 2 and Ambulance onto them
+- [x] Remove `LeftSidebar` and `RightSidebar`
+- [x] Start every simulation automatically
+- [x] Highway: pick a crossing by tapping it, instead of listing all three at once
 
 **Done when:** on a 390 × 844 phone the city keeps at least 60% of the screen at all times, and every control works with a thumb and with a keyboard.
+
+**Result:** met. With the controls open, the city keeps 66% of a 390 × 844 phone. Basic captions were added here already, so U5 only has to improve them.
 
 ### U3: Camera and light
 - [ ] Upgrade React Three Fiber, then retest every page

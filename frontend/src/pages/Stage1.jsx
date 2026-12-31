@@ -1,7 +1,6 @@
-import JunctionStats from '../components/JunctionStats.jsx';
-import { Choice, Section } from '../components/panel.jsx';
 import SimulationPage from '../components/SimulationPage.jsx';
-import { AMOUNTS } from '../simulation/junction.js';
+import { seconds } from '../simulation/describe.js';
+import { AMOUNTS, ROADS } from '../simulation/junction.js';
 import { MAPS } from '../simulation/roads.js';
 import { useSimulation } from '../simulation/useSimulation.js';
 
@@ -24,25 +23,25 @@ const PATTERNS = [
 
 export default function Stage1() {
   const simulation = useSimulation('/ws/stage1', OPTIONS);
+  const { total } = simulation.state?.stats ?? {};
+  const wasted = simulation.state?.intersections.main.wasted_green;
 
   return (
     <SimulationPage
       page="stage1"
-      title="Smart Control"
-      intro="The signal watches the traffic and gives green time to the road that needs it."
+      title="A smart signal"
+      intro="Same roads, same traffic. This signal watches the vehicles and decides."
       map={MAPS.stage1}
       simulation={simulation}
+      roads={ROADS}
       amounts={AMOUNTS}
-    >
-      <JunctionStats state={simulation.state} title="Smart signal" />
-      <Section>
-        <Choice
-          label="Busier road"
-          options={PATTERNS}
-          value={simulation.settings.traffic}
-          onChange={(traffic) => simulation.configure({ traffic })}
-        />
-      </Section>
-    </SimulationPage>
+      patterns={PATTERNS}
+      figures={[
+        ['Average wait', seconds(total?.avg_wait)],
+        ['Green light nobody used', seconds(wasted)],
+        ['Longest wait', seconds(total?.longest_wait)],
+        ['Vehicles passed', total?.passed ?? 0],
+      ]}
+    />
   );
 }
