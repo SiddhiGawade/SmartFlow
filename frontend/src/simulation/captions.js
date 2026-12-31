@@ -34,8 +34,8 @@ export function describeMoment(state, junction, roads) {
     const { seconds: extra, here, other: there } = now.choice;
     return say(
       extra
-        ? `The AI sees ${here} on ${road} and ${there} on ${other}. It adds ${extra} seconds.`
-        : `The AI sees ${here} on ${road} and ${there} on ${other}. ${capital(other)} goes next.`,
+        ? `The AI saw ${here} on ${road} and ${there} on ${other}, and added ${extra} seconds.`
+        : `The AI saw ${here} on ${road} and ${there} on ${other}. ${capital(other)} goes next.`,
     );
   }
   if (now.phase_state !== 'green') {

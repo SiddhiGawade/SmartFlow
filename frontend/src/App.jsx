@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react';
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 
 import PageErrorBoundary from './components/PageErrorBoundary.jsx';
 import Landing from './pages/Landing.jsx';
@@ -11,7 +11,6 @@ const Stage1 = lazy(() => import('./pages/Stage1.jsx'));
 const Stage2 = lazy(() => import('./pages/Stage2.jsx'));
 const Ambulance = lazy(() => import('./pages/Ambulance.jsx'));
 const Analytics = lazy(() => import('./pages/Analytics.jsx'));
-const AboutUs = lazy(() => import('./pages/AboutUs.jsx'));
 
 const HOME_TITLE = 'SmartFlow: traffic lights that look before they change';
 const TITLES = {
@@ -21,16 +20,17 @@ const TITLES = {
   '/stage2': 'Highway | SmartFlow',
   '/ambulance': 'Ambulance priority | SmartFlow',
   '/analytics': 'Results | SmartFlow',
-  '/about': 'Team | SmartFlow',
 };
 
-/** Sets the tab title and starts every page at the top. */
+/** Sets the tab title and starts every page at the top, or at the part named in the address. */
 function PageChange() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   useEffect(() => {
     document.title = TITLES[pathname.replace(/(.)\/+$/, '$1')] ?? 'Page not found | SmartFlow';
-    window.scrollTo(0, 0);
-  }, [pathname]);
+    const part = hash && document.getElementById(hash.slice(1));
+    if (part) part.scrollIntoView();
+    else window.scrollTo(0, 0);
+  }, [pathname, hash]);
   return null;
 }
 
@@ -47,7 +47,7 @@ export default function App() {
             <Route path="/stage2" element={<Stage2 />} />
             <Route path="/ambulance" element={<Ambulance />} />
             <Route path="/analytics" element={<Analytics />} />
-            <Route path="/about" element={<AboutUs />} />
+            <Route path="/about" element={<Navigate to="/#team" replace />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>

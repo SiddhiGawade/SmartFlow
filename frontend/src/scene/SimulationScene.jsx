@@ -1,5 +1,4 @@
-import { lazy, memo, Suspense, useEffect, useRef, useState } from 'react';
-import { PerformanceMonitor } from '@react-three/drei';
+import { lazy, memo, Suspense, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { NeutralToneMapping } from 'three';
 
@@ -8,38 +7,18 @@ import City from './city/City.jsx';
 import Daylight from './Daylight.jsx';
 import { CameraCounts, CrossingNames, LabelMover } from './Labels.jsx';
 import People from './People.jsx';
+import { useQuality } from './quality.js';
 import SignalCameras from './SignalCameras.jsx';
 import Signals from './Signals.jsx';
+import SpeedCheck from './SpeedCheck.jsx';
 import Vehicles from './Vehicles.jsx';
 
 const Effects = lazy(() => import('./Effects.jsx'));
-
-// From the slowest devices to the fastest
-const QUALITY = [
-  { sharpness: 1, shadows: false, people: 0, cars: 8 },
-  { sharpness: 1.5, shadows: true, shadowSize: 1024, people: 36, cars: 14 },
-  { sharpness: 1.5, shadows: true, shadowSize: 2048, people: 64, cars: 45 },
-  { sharpness: 1.75, shadows: true, shadowSize: 2048, people: 90, cars: 60, effects: true },
-];
-const ON_PHONE = 1;
-const ON_LAPTOP = 3;
-const TOO_SLOW = 42; // frames per second
-const LOADING_TIME = 8000; // ms in which slow frames say nothing about the device
 
 /** Moves the playback on. Everything else in the scene reads `playback.current`. */
 function Player({ playback }) {
   useFrame((_, seconds) => playback.advance(seconds));
   return null;
-}
-
-/** Calls `onSlow` whenever the device cannot keep up. */
-function SpeedCheck({ onSlow }) {
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setReady(true), LOADING_TIME);
-    return () => clearTimeout(timer);
-  }, []);
-  return ready && <PerformanceMonitor bounds={() => [TOO_SLOW, Infinity]} onDecline={onSlow} />;
 }
 
 /**
@@ -53,8 +32,7 @@ function SpeedCheck({ onSlow }) {
 function SimulationScene({
   map, playback, phone, view, covered, junction, time, cameras, onSelect, onRide,
 }) {
-  const [level, setLevel] = useState(phone ? ON_PHONE : ON_LAPTOP);
-  const { sharpness, shadows, shadowSize = 1024, people, cars, effects } = QUALITY[level];
+  const [{ sharpness, shadows, shadowSize, people, cars, effects }, onSlow] = useQuality(phone);
   const labels = useRef(null);
 
   return (
@@ -65,7 +43,7 @@ function SimulationScene({
         shadows="percentage"
         gl={{ toneMapping: NeutralToneMapping }}
       >
-        <SpeedCheck onSlow={() => setLevel((now) => Math.max(0, now - 1))} />
+        <SpeedCheck onSlow={onSlow} />
         <Daylight
           time={time}
           place={map.junctions[junction]}

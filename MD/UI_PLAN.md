@@ -93,7 +93,7 @@ One scrolling page. The 3D city stays behind the first three sections, and the c
 | 2 | **The problem** | A queue at red beside an empty road with a green light | **You have waited at a red light for nobody.** Most of us have. A fixed timer gives every road the same green, busy or empty. In 2025, an average 10 km drive took 36 minutes in Bengaluru and 33 in Pune. |
 | 3 | **The idea** | Four steps appear: camera, count, decide, change | **See. Count. Decide. Go.** Cameras at the junction see each road. The system counts the vehicles and chooses how long each green should last. |
 | 4 | **Try it** | Four large cards with short moving previews | The Problem · One smart junction · A highway with three crossings · Ambulance priority |
-| 5 | **Results** | Large numbers that link to Analytics | **24% to 90% less waiting** at one junction, depending on traffic. **0.1 s average ambulance wait** instead of 12.8 s. |
+| 5 | **Results** | Large numbers that link to Analytics | The figures come from `benchmark.json`: less waiting at the junction and on the highway, and the average ambulance wait. |
 | 6 | **Why it matters** | Three short points | Less time lost. Less fuel burned while standing still, and so less CO₂. A clear road for ambulances. |
 | 7 | **What is real** | Two short columns | **Real:** the traffic model, the signal decisions, the measured results. **Simulated:** the city, the vehicles and the cameras. SmartFlow does not control real signals. |
 | 8 | **Team and links** | Photos, LinkedIn, GitHub | From the current About page |
@@ -102,7 +102,6 @@ One scrolling page. The 3D city stays behind the first three sections, and the c
 
 - Every number comes from `benchmark.json` or has a source link. Travel times: [TomTom, Pune](https://www.tomtom.com/traffic-index/city/pune/) and [Business Today, Bengaluru](https://www.businesstoday.in/latest/trends/photo/36-minutes-for-10-km-how-long-a-short-drive-takes-in-7-indian-cities-574098-2026-12-17). Check both again before publishing.
 - **CO₂ is described as an aim, without a number**, until the simulation measures it (AI plan, phase A4).
-- Until the AI plan is finished, section 3 is labelled "the idea", and the site does not say that AI is running.
 - Cameras are always called **simulated**. In real life, computer vision would do the counting.
 
 ---
@@ -275,19 +274,25 @@ One branch per phase. Test the Vercel preview before merging, because pushing to
 **Result:** met on the laptop: 60 frames per second with all effects, after about 8 seconds of loading at 30 to 40. A phone-size window also runs smoothly, but on the laptop's graphics chip, so a real phone still has to be tried. The scene uses about 100 drawing steps, and 300,000 to 480,000 triangles at phone quality. Buses and other vehicle sizes come with A4, because the simulation gives every vehicle the same length.
 
 ### U5: Guidance
-- [ ] Captions and event cards driven by real simulation events
-- [ ] First-visit tour, labels in the city, and "Try this" (P7)
-- [ ] Recording mode
+- [x] Captions driven by real simulation events. An ambulance or wasted green turns the caption red or yellow, so separate event cards are not needed
+- [x] First-visit tour, labels in the city, and one "Try this" idea on each page (P7)
+- [x] Keyboard: ← and → change the page, Space pauses, C changes the camera, L changes the light
+- [x] Recording mode: add `?present=1` to the address, and `?present=0` to leave it. The menu, tour and ideas disappear, the captions grow, and the pointer hides when it stands still
 
 **Done when:** three people who have never seen the site can each say what it does and change the traffic, without help.
 
+**Result:** built and tested on laptop and phone sizes. The try-out with three people still has to be done.
+
 ### U6: Landing page
-- [ ] The eight sections from section 4, starting with a layout that works without 3D
-- [ ] Hero scene and scrolling camera
-- [ ] Move the team here, and send `/about` to it
-- [ ] Restyle Analytics to match
+- [x] The eight sections from section 4, starting with a layout that works without 3D
+- [x] Hero scene and scrolling camera
+- [x] Move the team here, and send `/about` to it
+- [x] Restyle Analytics to match
+- [x] New picture for shared links, for example on LinkedIn
 
 **Done when:** it reads well on a phone, the first picture appears within 2.5 seconds on 4G, and every number has a source.
+
+**Result:** met. The main text appears after about 1.5 seconds on a simulated slow phone with 4G. Visitors who prefer less motion, or whose device cannot show 3D, see a still picture of the city.
 
 ### U7: Final checks
 - [ ] Chrome, Edge, Firefox and WebKit, plus a real Android phone
