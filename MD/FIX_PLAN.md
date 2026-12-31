@@ -26,7 +26,7 @@ The site looks finished, but its main feature is not working yet:
 
 | Part | Technology | Where it runs | Status |
 |---|---|---|---|
-| Frontend | React 19, Vite 7, React Three Fiber | Vercel: https://smart-flow-wine.vercel.app | Live |
+| Frontend | React 19, Vite 7, React Three Fiber | Vercel: https://smart-flow-city.vercel.app | Live |
 | Backend | FastAPI, WebSocket, Python | Render: `smartflow-backend-tcw8.onrender.com` | Down (502 errors and timeouts) |
 | Connection between them | None | | Not built |
 

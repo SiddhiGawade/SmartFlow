@@ -9,8 +9,8 @@ import os
 import re
 from typing import Optional
 
-# The live site, and Vercel's previews of other branches
-SITE = r"https://smart-flow(-wine|-[a-z0-9-]+-siddhi-gawades-projects)\.vercel\.app"
+# The live site (-city), its first address (-wine), and Vercel's previews of other branches
+SITE = r"https://smart-flow(-city|-wine|-[a-z0-9-]+-siddhi-gawades-projects)\.vercel\.app"
 
 ON_RENDER = "RENDER" in os.environ  # set by Render; anything goes on a developer's computer
 

@@ -167,11 +167,13 @@ def test_comparison_uses_the_same_traffic(client):
 
 
 @pytest.mark.parametrize("origin, allowed", [
+    ("https://smart-flow-city.vercel.app", True),
     ("https://smart-flow-wine.vercel.app", True),
     ("https://smart-flow-git-feat-x-siddhi-gawades-projects.vercel.app", True),
     ("https://smart-flow-8nq3k1-siddhi-gawades-projects.vercel.app", True),
     ("https://smart-flow-wine.vercel.app.evil.example", False),
     ("https://evil.example/https://smart-flow-wine.vercel.app", False),
+    ("https://smart-flow-city.vercel.app.evil.example", False),
     ("https://smart-flow-wineXvercel.app", False),
     ("https://smart-flow-copy.vercel.app", False),
     ("http://smart-flow-wine.vercel.app", False),
@@ -202,7 +204,7 @@ def test_the_limit_applies_only_on_render(on_render, expected):
 from fastapi.testclient import TestClient
 from main import app
 client = TestClient(app)
-for site in ("http://localhost:5173", "https://smart-flow-wine.vercel.app"):
+for site in ("http://localhost:5173", "https://smart-flow-city.vercel.app"):
     reply = client.get("/health", headers={"origin": site})
     print("access-control-allow-origin" in reply.headers, end=" ")
 """
