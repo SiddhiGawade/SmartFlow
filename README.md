@@ -254,3 +254,18 @@ The server answers with a `layout` message, then about ten `state` messages per 
 - 📱 Mobile-responsive dashboard
 - 📊 Export simulation reports (PDF/CSV)
 - 🌐 Multi-user collaborative simulation
+
+---
+
+## 🙏 Credits
+
+The 3D vehicles come from [Poly Pizza](https://poly.pizza). Everything else in the city is made in code.
+
+| File | Model | Creator | Licence | Changes |
+|---|---|---|---|---|
+| `Van.glb` | [Van](https://poly.pizza/m/aT_24cDaW1a) | Poly by Google | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | Size |
+| `Truck.glb` | [Truck](https://poly.pizza/m/EWp0hGvZPV) | Zsky | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | Size and colours |
+| `Ambulance.glb` | [Ambulance Car](https://poly.pizza/m/4JxDoxLnRd) | Zsky | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | Size and colours |
+| `Car.glb` | [Car](https://poly.pizza/m/Cz6yDaUcM9) | Quaternius | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | Size and colours |
+
+The landing page shows the same credits. Keep them there: CC BY requires it.
