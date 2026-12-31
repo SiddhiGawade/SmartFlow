@@ -5,7 +5,7 @@ import { ROAD_HALF_WIDTH, Roads, STOP_LINE } from '../simulation/roads.js';
 /** Height of the camera on each signal. */
 export const SIGNAL_CAMERA_HEIGHT = 8.2;
 /** From the middle of the road to the pole of a signal. */
-export const POLE_OFFSET = ROAD_HALF_WIDTH + 1.4;
+export const POLE_OFFSET = ROAD_HALF_WIDTH + 0.35;
 
 const slope = (fov) => Math.tan((fov * Math.PI) / 360);
 
