@@ -18,7 +18,7 @@ The site looks finished, but its main feature is not working yet:
 4. **The Ambulance and Stage 2 pages have logic bugs** that viewers can see.
 5. **The Analytics numbers are typed in by hand**, not measured.
 
-A corrected adaptive controller has already been prototyped. It cut average waiting time by **39% to 82%** compared with the 30-second fixed timer (section 4), so the project's main claim is achievable.
+**Update after Phase 1:** item 1 is fixed. The new adaptive controller cuts average waiting time by **24% to 90%** compared with the 30-second fixed timer, depending on traffic (section 4).
 
 ---
 
@@ -62,11 +62,11 @@ npm run dev                  # http://localhost:5173
 
 | ID | Problem | Cause | Evidence |
 |---|---|---|---|
-| **B1** | Backend crashes on a fresh clone | [`main.py:35`](../backend/main.py#L35) mounts `backend/static/`, which commit `be9f4a7` deleted. Probably also why Render is down; its logs will confirm | Measured |
-| **B2** | AI matches the fixed timer | [`intersection.py:121`](../backend/simulation/intersection.py#L121) adds 1 to `cycles_since_green` every *tick*, not every cycle. The "starved lane" rule then fires almost every time and always returns 30 s | Measured: identical decisions in all 20 balanced-traffic runs |
+| **B1** | Backend crashes on a fresh clone | `main.py:35` mounts `backend/static/`, which commit `be9f4a7` deleted. Probably also why Render is down; its logs will confirm | Measured |
+| **B2** | AI matches the fixed timer | `intersection.py:121` adds 1 to `cycles_since_green` every *tick*, not every cycle. The "starved lane" rule then fires almost every time and always returns 30 s | Measured: identical decisions in all 20 balanced-traffic runs |
 | **B3** | AI measures demand wrongly | `queue_length` counts every vehicle in the lane, including those already past the junction | Code |
 | **B4** | Needless yellow light | If the AI keeps the same direction green, the engine still runs a 3 s yellow first | Code |
-| **B5** | Highway controller has the B2 bug too | [`highway_intersection.py:98`](../backend/simulation/highway_intersection.py#L98) | Code |
+| **B5** | Highway controller has the B2 bug too | `highway_intersection.py:98` | Code |
 | **B6** | Highway cars only ever meet one crossing | Eastbound cars exist only at crossing 0 and westbound only at crossing 2, then disappear. Crossing 1 never sees highway traffic and showed service-road green 98% of the time | Measured |
 | **B7** | Simulation speed depends on viewers | Each WebSocket connection advances the simulation. No viewers: it stops. Two viewers: double speed | Measured |
 | **B8** | All visitors share one simulation | One global engine, so any visitor's Pause or Stop affects everyone | Code |
@@ -131,37 +131,40 @@ npm run dev                  # http://localhost:5173
 
 ---
 
-## 4. Fixing the AI: what the prototype showed
+## 4. The AI fix and its results
 
-The obvious fix for B2 is to count cycles properly. That **makes things worse**, because the busier road then keeps winning the green light. The controller's approach needs to change.
+The obvious fix for B2, counting cycles properly, made waits *longer* in most tests, because the busier road then keeps winning the green light. The controller was replaced instead.
 
-Average wait in seconds per vehicle (30 simulated minutes, 8 random seeds each):
+**The adaptive rules** ([`adaptive.py`](../backend/ai/adaptive.py))
 
-| Traffic | Arrival rate* | Fixed 30 s | Current AI | Counting fix only | **Adaptive** |
-|---|---|---|---|---|---|
-| Balanced | 0.05 | 9.8 | 9.8 | 18.0 | **2.3 (-76%)** |
-| Balanced | 0.10 | 10.4 | 10.4 | 22.0 | **3.0 (-71%)** |
-| Balanced | 0.15 | 11.0 | 11.0 | 22.1 | **4.4 (-60%)** |
-| Balanced | 0.20 | 11.4 | 11.4 | 24.9 | **7.0 (-39%)** |
-| East-West 5x busier | 0.05 | 9.9 | 9.1 | 11.9 | **1.8 (-82%)** |
-| East-West 5x busier | 0.10 | 10.6 | 10.3 | 12.4 | **2.4 (-77%)** |
-| East-West 5x busier | 0.15 | 11.7 | 11.7 | 12.4 | **3.1 (-73%)** |
-| East-West 5x busier | 0.20 | 13.4 | 13.3 | 12.9 | **4.4 (-67%)** |
+1. If nobody is waiting on the other road, stay green.
+2. Give every green at least 5 s.
+3. If the other road has waited 40 s, switch.
+4. If no vehicle is within 30 m of the stop line, switch.
+5. Otherwise stay green and keep traffic moving.
 
-*Average chance of a new vehicle per lane, per second.
+**Results.** Average wait in seconds per vehicle, with the longest single wait in brackets. Ten 15-minute runs each, on traffic that was not used for tuning. Reproduce with `python benchmark.py` in `backend/`.
 
-**The adaptive rule**
+| Traffic | Arrival rate* | Fixed 30 s | Best fixed timing | **Adaptive** | vs 30 s | vs best |
+|---|---|---|---|---|---|---|
+| Balanced | 0.05 | 9.7 (39) | 5.3 (33) | **2.9 (23)** | -70% | -46% |
+| Balanced | 0.10 | 12.0 (56) | 8.6 (68) | **5.0 (38)** | -59% | -43% |
+| Balanced | 0.15 | 17.2 (75) | 17.2 (75) | **13.1 (62)** | -24% | -24% |
+| East-West 5x busier | 0.05 | 10.8 (43) | 4.8 (33) | **2.3 (27)** | -78% | -52% |
+| East-West 5x busier | 0.10 | 21.1 (137) | 6.2 (54) | **3.6 (44)** | -83% | -43% |
+| East-West 5x busier | 0.15 | 99.6 (334) | 13.0 (247) | **9.6 (78)** | -90% | -26% |
 
-1. Give a direction at least 7 s of green.
-2. Keep it green while vehicles are still approaching the stop line.
-3. Switch once its queue has cleared and someone is waiting on the other road.
-4. Always switch after 60 s if someone is waiting, so nobody is stuck.
+*Average vehicles per second in each lane.
 
-**Limits of these results**
+"Best fixed timing" is the best of every tested combination for that exact traffic. It is a much harder opponent than a 30 s timer, because a real fixed signal cannot be re-tuned for each situation.
 
-- The baseline is a 30 s fixed timer. A shorter or better-tuned one would narrow the gap, so Phase 1 also compares against the best fixed timing.
-- Only average waits were measured. Phase 1 adds the longest wait.
-- This is a rule-based adaptive controller, not machine learning. The site and video should say so.
+**Reading these results honestly**
+
+- **The gain depends on traffic.** It is largest when roads are uneven and smallest when every road is equally busy.
+- **Heavy balanced traffic is on the edge of the 25% target.** A separate 30-run check gave 25%, with the adaptive signal better in all 30 runs. The table's 10 runs gave 24%.
+- **Beyond the road's capacity no signal can keep up.** At a rate of 0.20, balanced traffic waits 57 s with adaptive and 63 s with the fixed timer.
+- **These numbers replace the early prototype's.** Vehicles now accelerate, brake and keep a safe distance. Before, a whole queue started moving at the same instant, which let far more cars through than a real junction can.
+- **It is a rule-based controller, not machine learning.** The site and video should say so.
 
 ---
 
@@ -208,23 +211,28 @@ Each phase gets its own branch and is merged only when its "Done when" checks pa
 **Done when:** a fresh clone starts using only the README, and `/health` responds on Render.
 
 ### Phase 1: Fix the signal logic
-- [ ] Write tests that reproduce B2-B5 first
-- [ ] Count only vehicles that have not crossed the stop line (B3)
-- [ ] Build the adaptive controller from section 4 (B2)
-- [ ] Extend a green without a yellow in between (B4)
-- [ ] Add a short all-red gap between directions
-- [ ] Run the simulation in seconds with smaller time steps
-- [ ] Turn the benchmark into a permanent test, including longest wait and best fixed timing
-- [ ] Remove the "optimizer" option or implement it (B10)
+- [x] Write tests that reproduce B2-B5 first
+- [x] Count only vehicles that have not crossed the stop line (B3)
+- [x] Build the adaptive controller from section 4 (B2)
+- [x] Extend a green without a yellow in between (B4)
+- [x] Add a short all-red gap between directions
+- [x] Run the simulation in seconds with smaller time steps
+- [x] Turn the benchmark into a permanent test, including longest wait and best fixed timing
+- [x] Remove the "optimizer" option (B10)
+- [x] Fix the highway controller in the same way (B5)
+- [x] Give vehicles realistic acceleration, braking and following distance
+- [x] Log WebSocket errors instead of hiding them (B11)
 
 **Done when:** average wait is at least 25% below the 30 s fixed timer at every load in section 4, conflicting greens never happen, and no one waits beyond a set limit.
 
+**Result:** met at five of six loads; heavy balanced traffic is borderline at 24-25%. Conflicting greens never happen, and the longest wait was 78 s against a limit of 90 s.
+
 ### Phase 2: Backend features
 - [ ] One simulation per visitor, running at a steady speed (B7, B8)
-- [ ] Limit simultaneous simulations, clean up abandoned ones, and log errors (B11)
+- [ ] Limit simultaneous simulations, and clean up abandoned ones
 - [ ] Ambulance priority: detect, yellow, all-red, green for the ambulance, then back to normal **as soon as it has crossed** (B9, A1-A4)
 - [ ] An "add ambulance" command, plus occasional automatic ones (A5)
-- [ ] Rebuild the Stage 2 highway so vehicles pass through every crossing in turn, with safe merging (B5, B6, S2-S4)
+- [ ] Rebuild the Stage 2 highway so vehicles pass through every crossing in turn, with safe merging (B6, S2-S4)
 - [ ] A comparison endpoint: same traffic, fixed timer against adaptive
 
 **Done when:** tests cover each item, and two visitors can run separate simulations without affecting each other.
@@ -304,7 +312,7 @@ Each phase gets its own branch and is merged only when its "Done when" checks pa
 |---|---|
 | Investigation and plan | Done |
 | 0. Start and safety | Done. Merged to `main` and live on Render and Vercel, 31 Dec 2026 (B1, Q1, Q3) |
-| 1. Signal logic | Not started |
+| 1. Signal logic | Done on branch `fix/phase-1-signal-logic` (B2-B5, B10, B11). Not merged yet |
 | 2. Backend features | Not started |
 | 3. Connect frontend | Not started |
 | 4. Real analytics | Not started |

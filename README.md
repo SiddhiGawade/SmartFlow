@@ -6,7 +6,7 @@ Traditional traffic signals use **fixed timers** — every direction gets the sa
 
 ## ✅ The Solution
 
-**SmartFlow** is an AI-powered traffic simulation that **dynamically adjusts signal timings based on real-time vehicle density**. The AI observes queue lengths and wait times at every lane and allocates green time proportionally — heavier traffic gets more time, lighter traffic gets less. The result: **25%+ reduction in average wait time** compared to fixed-timer signals.
+**SmartFlow** is a traffic simulation whose signals **adapt to the vehicles that are actually there**. The controller watches every approach: a green lasts while vehicles keep arriving and ends once the road is clear and someone is waiting on the other. In simulation this cuts average waiting time by **24% to 90%** compared with a 30-second fixed timer, depending on traffic.
 
 ---
 
@@ -15,7 +15,7 @@ Traditional traffic signals use **fixed timers** — every direction gets the sa
 - Simulates a **4-way intersection** with vehicles spawning, moving, and queuing at signals
 - An **AI engine** analyzes vehicle density per lane every tick and decides optimal green durations
 - Supports **AI vs Fixed-Timer comparison** — watch both modes side by side to see the AI advantage
-- **Starvation prevention** ensures no lane is starved of green for more than 3 cycles
+- **Starvation prevention**: a road with waiting vehicles is held for at most 40 seconds before the signal starts to change
 - Real-time **2D Canvas visualization** with live stats dashboard
 
 ---
@@ -56,15 +56,19 @@ Traditional traffic signals use **fixed timers** — every direction gets the sa
 
 ---
 
-## 🧠 AI Decision Levels
+## 🧠 Signal Control Modes
 
-| Level | Approach | Description |
+| Mode | Approach | Description |
 |---|---|---|
-| **Level 1** ✅ | Rule-Based | Green time ∝ queue length. Min 10s, Max 60s. Starvation prevention. |
-| **Level 2** | Optimizer (Webster's) | Classical traffic engineering formula for optimal cycle length |
-| **Level 3** | Reinforcement Learning | RL agent trained to minimize avg wait time (future) |
+| **`adaptive`** (default) | Rule-based | Ends a green when its road is clear and someone is waiting on the other. 5 s minimum; the other road never waits more than 40 s for a switch. |
+| **`fixed`** | Fixed timer | 30 s for each direction, whatever the traffic. The baseline for comparison. |
 
-> **Current Stage:** Level 1 (Rule-Based) — fully functional end-to-end simulation.
+This is actuated signal control, not machine learning. In simulation it cuts average waiting time by 24% to 90% compared with the fixed timer, depending on traffic. See [the full results](MD/FIX_PLAN.md#4-the-ai-fix-and-its-results), or reproduce them:
+
+```bash
+cd backend
+python benchmark.py
+```
 
 ---
 
@@ -74,15 +78,18 @@ Traditional traffic signals use **fixed timers** — every direction gets the sa
 SmartFlow/
 ├── backend/
 │   ├── main.py                  # FastAPI entry point
+│   ├── benchmark.py             # Adaptive vs fixed-timer comparison
+│   ├── tests/                   # Automated tests
 │   ├── simulation/
 │   │   ├── engine.py            # Simulation loop & clock
-│   │   ├── road.py              # Road & Lane classes
-│   │   ├── vehicle.py           # Vehicle class
+│   │   ├── highway_engine.py    # Stage 2 highway simulation
+│   │   ├── road.py              # Road layout & Lane class
+│   │   ├── vehicle.py           # Vehicle movement
 │   │   ├── intersection.py      # Intersection + Signal classes
 │   │   └── spawner.py           # Vehicle spawner
 │   ├── ai/
-│   │   ├── base.py              # Abstract AI interface
-│   │   ├── rule_based.py        # Level 1: rule-based controller
+│   │   ├── base.py              # Controller interface
+│   │   ├── adaptive.py          # Adaptive controller
 │   │   └── fixed_timer.py       # Baseline fixed-timer controller
 │   ├── api/
 │   │   ├── routes.py            # REST endpoints
@@ -164,7 +171,7 @@ Open **http://localhost:5173** to view the simulation.
 | AI reduces avg wait time vs fixed-timer | **≥ 25% reduction** |
 | Smooth simulation rendering | **60 FPS (< 16ms/frame)** |
 | Handles 200+ vehicles on screen | **No lag** |
-| No lane starved indefinitely | **Max 3 cycle wait** |
+| No lane starved indefinitely | **Longest wait under 90 s** at the benchmarked loads |
 
 ---
 
