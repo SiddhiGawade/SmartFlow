@@ -28,6 +28,10 @@ export default function Problem() {
       simulation={simulation}
       roads={ROADS}
       amounts={AMOUNTS}
+      suggest={({ configure }) => ({
+        text: 'heavy traffic, twice as fast',
+        apply: () => configure({ spawn_rate: 0.15, speed_multiplier: 2 }),
+      })}
       figures={[
         ['Average wait', seconds(total?.avg_wait)],
         ['Green light nobody used', seconds(wasted)],

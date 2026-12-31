@@ -25,6 +25,10 @@ export default function Stage2() {
       junctions={JUNCTIONS}
       roads={HIGHWAY_ROADS}
       amounts={HIGHWAY_AMOUNTS}
+      suggest={({ setView }) => ({
+        text: 'ride along the highway',
+        apply: () => setView({ name: 'ride' }),
+      })}
       figures={[
         ['Average wait', seconds(total?.avg_wait)],
         ['On the highway', seconds(highway?.avg_wait)],

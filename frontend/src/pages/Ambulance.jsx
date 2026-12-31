@@ -35,6 +35,10 @@ export default function Ambulance() {
       simulation={simulation}
       roads={ROADS}
       amounts={AMOUNTS}
+      suggest={({ setTime }) => ({
+        text: 'watch an ambulance at night',
+        apply: () => setTime('night'),
+      })}
       figures={[
         ['Average ambulance wait', passed ? seconds(wait) : '–'],
         ['Ambulances passed', passed],

@@ -36,6 +36,10 @@ export default function Stage1() {
       roads={ROADS}
       amounts={AMOUNTS}
       patterns={PATTERNS}
+      suggest={({ configure }) => ({
+        text: 'make the other road busy',
+        apply: () => configure({ traffic: 'east_west_heavy' }),
+      })}
       figures={[
         ['Average wait', seconds(total?.avg_wait)],
         ['Green light nobody used', seconds(wasted)],

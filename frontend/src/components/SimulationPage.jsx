@@ -8,10 +8,14 @@ import ConnectionStatus from './ConnectionStatus.jsx';
 import Dock, { NextLink } from './Dock.jsx';
 import { useMediaQuery, useRemembered } from './hooks.js';
 import { Choice, Stat } from './panel.jsx';
+import { isPresenting, useKeys, usePointerActive } from './presenting.js';
 import ResultCard from './ResultCard.jsx';
 import { RestartButton, RunButton } from './RunButton.jsx';
 import SignalCard, { Queues, SignalNow } from './SignalCard.jsx';
 import StoryNav from './StoryNav.jsx';
+import Suggestion from './Suggestion.jsx';
+import Tour from './Tour.jsx';
+import { wasTourSeen } from './tourSeen.js';
 import './SimulationPage.css';
 
 const VIEWS = [
@@ -32,6 +36,8 @@ const INTRO_TIME = 5; // simulated seconds
 const COVERED = { top: 70, bottom: 140 };
 const COVERED_ON_PHONE = { top: 56, bottom: 220 };
 
+const following = (options, value) =>
+  options[(options.findIndex((option) => option.value === value) + 1) % options.length].value;
 const labelOf = (options, value) => options.find((option) => option.value === value)?.label;
 
 /** Keeps the controls and figures usable if the 3D view cannot be shown. */
@@ -63,10 +69,11 @@ class SceneErrorBoundary extends Component {
  * amounts     choices for how much traffic there is, and `patterns` for which road is busier
  * figures     [label, value] pairs, the most important first
  * action      an extra control
+ * suggest     gets { setView, setTime, configure } and returns { text, apply }, something to try
  */
 export default function SimulationPage({
   page, title, intro, map, simulation, junctions = [{ id: 'main' }], roads, amounts, patterns,
-  figures, action,
+  figures, action, suggest,
 }) {
   const [view, setView] = useState({ name: 'city' });
   const [junction, setJunction] = useState(junctions.at(-1).id);
@@ -74,6 +81,15 @@ export default function SimulationPage({
   const ride = useCallback((vehicle) => setView({ name: 'ride', vehicle }), []);
   const phone = useMediaQuery('(max-width: 760px)');
   const { playback, settings, configure, state, status } = simulation;
+
+  const presenting = isPresenting();
+  const pointerActive = usePointerActive(presenting);
+  const [tour, setTour] = useState(() => (presenting || wasTourSeen() ? null : 'first visit'));
+  useKeys(presenting, {
+    ' ': status === 'running' ? simulation.pause : simulation.resume,
+    c: () => setView({ name: following(VIEWS, view.name) }),
+    l: () => setTime(following(TIMES, time)),
+  });
 
   const started = state && status !== 'stopped' && state.time > INTRO_TIME;
   const caption = started ? describeMoment(state, junction, roads) : { text: intro };
@@ -122,7 +138,9 @@ export default function SimulationPage({
   const light = <Choice label="Light" options={TIMES} value={time} onChange={setTime} />;
 
   return (
-    <div className="simulation-page">
+    <div
+      className={`simulation-page ${presenting ? 'presenting' : ''} ${pointerActive ? 'pointer-active' : ''}`}
+    >
       <main className="scene-area">
         <SceneErrorBoundary>
           <SimulationScene
@@ -140,7 +158,8 @@ export default function SimulationPage({
         </SceneErrorBoundary>
       </main>
 
-      <StoryNav page={page} />
+      <StoryNav page={page} onHelp={() => setTour('again')} />
+      {tour && <Tour key={tour} wait={tour === 'first visit'} onDone={() => setTour(null)} />}
 
       <div className="scene-messages">
         <ConnectionStatus simulation={simulation} />
@@ -156,6 +175,9 @@ export default function SimulationPage({
       )}
 
       <div className="hud-bottom">
+        {suggest && !presenting && !tour && (
+          <Suggestion suggestion={suggest({ setView, setTime, configure })} />
+        )}
         <CaptionBar {...caption} />
         {phone ? (
           <BottomSheet
