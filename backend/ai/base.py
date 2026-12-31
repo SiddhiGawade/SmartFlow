@@ -35,6 +35,8 @@ class Decision:
 class SignalController(ABC):
     """Decides, many times per second, whether the current green should end."""
 
+    emergency_priority = False  # whether ambulances override this controller
+
     @abstractmethod
     def decide(self, view: SignalView) -> Decision:
         ...

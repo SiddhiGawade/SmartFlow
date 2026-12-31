@@ -4,25 +4,21 @@ A signalled intersection with two alternating phases. Used by both stages.
 Signal cycle: GREEN -> YELLOW -> ALL RED -> GREEN for the other phase.
 The controller only decides when a green should end. A green that continues simply
 stays green, and there is always a yellow and an all-red gap before the other road goes.
+
+An ambulance overrides the controller (if the controller allows it): its road gets the
+next green, and normal control returns as soon as it has crossed the stop line.
 """
 
 import math
 from enum import Enum
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, Optional, Tuple
 
 from ai.base import PhaseDemand, SignalController, SignalView
-from simulation.road import Lane
-from simulation.vehicle import Vehicle
+from simulation.road import Approach, SignalState
 
 YELLOW_TIME = 3.0    # seconds
 ALL_RED_TIME = 2.0   # seconds; lets the junction empty
 EPSILON = 1e-6
-
-
-class SignalState(str, Enum):
-    RED = "red"
-    YELLOW = "yellow"
-    GREEN = "green"
 
 
 class PhaseState(str, Enum):
@@ -32,25 +28,23 @@ class PhaseState(str, Enum):
 
 
 class Intersection:
-    """Lanes plus the signals that control them."""
+    """Signals and the approaches they control."""
 
-    def __init__(self, intersection_id: str, phases: Tuple[Tuple[Enum, ...], ...],
-                 lanes: Dict[Enum, Lane], x: float = 0.0, y: float = 0.0):
-        self.intersection_id = intersection_id
-        self.phases = phases
-        self.lanes = lanes
-        self.x = x
-        self.y = y
+    def __init__(self, phases: Tuple[Tuple[str, ...], Tuple[str, ...]],
+                 approaches: Dict[str, Approach]):
+        self.phases = phases                 # directions that are green together
+        self.approaches = approaches         # direction -> approach
 
         self.phase = 0                       # index of the current phase
         self.phase_state = PhaseState.GREEN
         self.elapsed = 0.0                   # seconds in the current state
         self.conflict_time = 0.0             # seconds the other road has had demand
         self.reason = "starting"             # why the signal is doing what it is doing
+        self.emergency: Optional[str] = None  # direction of an approaching ambulance
 
     # ── Queries ───────────────────────────────────────────
 
-    def signal_state(self, direction: Enum) -> SignalState:
+    def signal_state(self, direction: str) -> SignalState:
         if direction not in self.phases[self.phase] or self.phase_state == PhaseState.ALL_RED:
             return SignalState.RED
         return SignalState(self.phase_state.value)
@@ -69,46 +63,50 @@ class Intersection:
         vehicles = 0
         nearest = math.inf
         for direction in self.phases[phase]:
-            lane = self.lanes[direction]
-            vehicles += lane.demand
-            for vehicle in lane.vehicles:
-                if vehicle.position <= lane.stop_line:
-                    nearest = min(nearest, lane.stop_line - vehicle.position)
-                    break
+            approach = self.approaches[direction]
+            on_road = approach.vehicles
+            vehicles += len(on_road) + len(approach.backlog)
+            if on_road:
+                nearest = min(nearest, approach.stop_line - on_road[0].position)
         return PhaseDemand(vehicles, nearest)
 
-    # ── Simulation ────────────────────────────────────────
+    def _find_ambulance(self) -> Optional[str]:
+        """Direction to give priority to. The ambulance already being served keeps it."""
+        found = {
+            direction: ambulance.position
+            for direction, approach in self.approaches.items()
+            if (ambulance := approach.ambulance) is not None
+        }
+        if self.emergency in found:
+            return self.emergency
+        return max(found, key=found.get, default=None)
 
-    def step(self, dt: float, controller: SignalController) -> List[Vehicle]:
-        """Move vehicles, then update the signals. Returns vehicles that left."""
-        exited = []
-        for direction, lane in self.lanes.items():
-            state = self.signal_state(direction)
-            exited += lane.advance(
-                dt,
-                may_go=state == SignalState.GREEN,
-                must_clear=state == SignalState.YELLOW,
-            )
-        self._update_signals(dt, controller)
-        return exited
+    # ── Signals ───────────────────────────────────────────
 
-    def _update_signals(self, dt: float, controller: SignalController):
+    def update_signals(self, dt: float, controller: SignalController):
         self.elapsed += dt
+        self.emergency = self._find_ambulance()
+        priority = self.emergency if controller.emergency_priority else None
 
         if self.phase_state == PhaseState.GREEN:
-            other_has_demand = any(
-                self.lanes[d].demand for d in self.phases[1 - self.phase]
-            )
-            self.conflict_time = self.conflict_time + dt if other_has_demand else 0.0
-            decision = controller.decide(self.view())
-            self.reason = decision.reason
-            if decision.switch:
+            view = self.view()
+            self.conflict_time = self.conflict_time + dt if view.other.vehicles else 0.0
+            if priority is not None:
+                switch = priority not in self.phases[self.phase]
+                self.reason = "clearing the way for an ambulance"
+            else:
+                decision = controller.decide(self.view())
+                switch, self.reason = decision.switch, decision.reason
+            if switch:
                 self._enter(PhaseState.YELLOW)
         elif self.phase_state == PhaseState.YELLOW:
             if self.elapsed >= YELLOW_TIME - EPSILON:
                 self._enter(PhaseState.ALL_RED)
         elif self.elapsed >= ALL_RED_TIME - EPSILON:
-            self.phase = 1 - self.phase
+            if priority is None:
+                self.phase = 1 - self.phase
+            else:
+                self.phase = 0 if priority in self.phases[0] else 1
             self._enter(PhaseState.GREEN)
 
     def _enter(self, state: PhaseState):
@@ -121,30 +119,30 @@ class Intersection:
     def get_state(self, controller: SignalController) -> Dict[str, Any]:
         """
         JSON-serialisable snapshot. `time_left` is the longest the current state can
-        still last, or None when a green can stay on because nobody else is waiting.
+        still last, or None when a green has no limit.
         """
-        if self.phase_state == PhaseState.GREEN:
-            time_left = controller.time_left(self.view())
-        elif self.phase_state == PhaseState.YELLOW:
+        if self.phase_state == PhaseState.YELLOW:
             time_left = YELLOW_TIME - self.elapsed
-        else:
+        elif self.phase_state == PhaseState.ALL_RED:
             time_left = ALL_RED_TIME - self.elapsed
+        elif self.emergency is not None and controller.emergency_priority:
+            time_left = None
+        else:
+            time_left = controller.time_left(self.view())
 
         return {
-            "x": self.x,
-            "y": self.y,
+            "phase": self.phase,
             "phase_state": self.phase_state.value,
-            "current_phase": [d.value for d in self.phases[self.phase]],
             "elapsed": round(self.elapsed, 1),
             "time_left": None if time_left is None else round(max(0.0, time_left), 1),
             "reason": self.reason,
-            "signals": {d.value: {"state": self.signal_state(d).value} for d in self.lanes},
-            "lanes": {
-                d.value: {
-                    "queue_length": len(lane.approaching),
-                    "waiting_to_enter": len(lane.backlog),
-                    "vehicle_ids": [v.vehicle_id for v in lane.vehicles],
-                }
-                for d, lane in self.lanes.items()
+            "emergency": self.emergency,
+            "signals": {d: self.signal_state(d).value for d in self.approaches},
+            "queues": {
+                d: sum(v.is_waiting for v in a.vehicles) + len(a.backlog)
+                for d, a in self.approaches.items()
+            },
+            "approaching": {
+                d: len(a.vehicles) + len(a.backlog) for d, a in self.approaches.items()
             },
         }

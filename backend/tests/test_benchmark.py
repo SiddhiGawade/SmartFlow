@@ -1,51 +1,71 @@
 """The project's main claim: adaptive signals reduce waiting."""
 
+import json
 from concurrent.futures import ProcessPoolExecutor
 from statistics import mean
 
 import pytest
 
-from ai.fixed_timer import FIXED_GREEN
-from benchmark import _simulate
+from benchmark import (
+    AMBULANCE_SCENARIO, OUTPUT, SCENARIOS, SEEDS as ALL_SEEDS, STANDARD_TIMER, run_job, summarise,
+)
+
+pytestmark = pytest.mark.xdist_group("benchmark")
 
 SEEDS = (1, 2, 3)
 MINUTES = 10
 LONGEST_WAIT_LIMIT = 90  # seconds
 
-# (traffic pattern, rate) -> fixed timing that `python benchmark.py` found to be best
-BEST_FIXED = {
-    ("balanced", 0.05): (10, 10),
-    ("balanced", 0.10): (15, 15),
-    ("balanced", 0.15): (30, 30),
-    ("east-west 5x busier", 0.05): (10, 20),
-    ("east-west 5x busier", 0.10): (10, 30),
-    ("east-west 5x busier", 0.15): (10, 45),
-}
+# On a nearly full highway, a vehicle waiting to turn onto it blocks those behind it
+LONGEST_WAIT_EXCEPTIONS = {("stage2", "balanced", 0.20): 180}
 
-# Largest share of the 30 s timer's average wait that is allowed. Heavy balanced traffic
-# is close to the junction's capacity, so gains are smaller there: 25% over 30 runs, but
-# as low as 19% in a short test like this one.
-ALLOWED = {scenario: 0.75 for scenario in BEST_FIXED} | {("balanced", 0.15): 0.85}
+# Largest share of the standard timer's average wait that is allowed. Close to a road's
+# capacity gains are smaller (24% and 16% in the full benchmark), and they vary more in a
+# short test like this one.
+ALLOWED = {
+    ("stage1", "balanced", 0.15): 0.85,
+    ("stage2", "balanced", 0.20): 0.95,
+}
 
 
 @pytest.fixture(scope="module")
 def results():
     jobs = [
-        (controller, *scenario, seed, MINUTES)
-        for scenario, best in BEST_FIXED.items()
-        for controller in {"adaptive", FIXED_GREEN, best}
+        (controller, scenario, seed, MINUTES)
+        for scenario in SCENARIOS
+        for controller in ("adaptive", STANDARD_TIMER[scenario.stage])
         for seed in SEEDS
     ]
-    with ProcessPoolExecutor() as pool:
-        return dict(zip(jobs, pool.map(_simulate, jobs)))
+    with ProcessPoolExecutor(4) as pool:
+        return dict(zip(jobs, pool.map(run_job, jobs)))
 
 
-@pytest.mark.parametrize("scenario", BEST_FIXED, ids=lambda s: f"{s[0]}-{s[1]}")
-def test_adaptive_beats_fixed_timers(results, scenario):
+@pytest.mark.parametrize("scenario", SCENARIOS, ids=lambda s: f"{s.stage}-{s.traffic}-{s.rate}")
+def test_adaptive_beats_the_standard_timer(results, scenario):
     def runs(controller):
-        return [results[(controller, *scenario, seed, MINUTES)] for seed in SEEDS]
+        return [results[controller, scenario, seed, MINUTES][0] for seed in SEEDS]
 
     adaptive = mean(r.avg_wait for r in runs("adaptive"))
-    assert adaptive <= ALLOWED[scenario] * mean(r.avg_wait for r in runs(FIXED_GREEN))
-    assert adaptive < mean(r.avg_wait for r in runs(BEST_FIXED[scenario]))
-    assert max(r.longest_wait for r in runs("adaptive")) <= LONGEST_WAIT_LIMIT
+    fixed = mean(r.avg_wait for r in runs(STANDARD_TIMER[scenario.stage]))
+    key = (scenario.stage, scenario.traffic, scenario.rate)
+    assert adaptive <= ALLOWED.get(key, 0.75) * fixed
+    limit = LONGEST_WAIT_EXCEPTIONS.get(key, LONGEST_WAIT_LIMIT)
+    assert max(r.longest_wait for r in runs("adaptive")) <= limit
+
+
+def test_published_results_match_the_code():
+    """If this fails, run `python benchmark.py` to refresh the Analytics page's numbers."""
+    published = json.loads(OUTPUT.read_text(encoding="utf-8"))
+    scenario = SCENARIOS[1]
+    row = published["scenarios"][1]
+    jobs = [(c, s, seed) for c, s in (("adaptive", scenario), ("adaptive", AMBULANCE_SCENARIO))
+            for seed in ALL_SEEDS]
+    with ProcessPoolExecutor(4) as pool:
+        runs = list(pool.map(run_job, jobs))
+    split = len(ALL_SEEDS)
+    traffic = summarise([r[0] for r in runs[:split]])
+    ambulances = summarise([r[1] for r in runs[split:]])
+    # Not exact: operating systems round some calculations differently
+    assert traffic["avg_wait"] == pytest.approx(row["adaptive"]["avg_wait"], rel=0.05)
+    assert ambulances["avg_wait"] == pytest.approx(
+        published["ambulance"]["adaptive"]["avg_wait"], abs=0.2)

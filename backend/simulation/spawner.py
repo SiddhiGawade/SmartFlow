@@ -1,44 +1,47 @@
 """
-Vehicle Spawner — generates random arrivals at configurable rates.
+Random vehicle arrivals.
 """
 
 import random
-from typing import Dict, Iterable, List, Optional
+from dataclasses import dataclass
+from typing import Callable, List, Optional
 
+from simulation.road import Lane, Turn
 from simulation.vehicle import Vehicle
+
+
+@dataclass
+class Source:
+    """A place where vehicles enter the simulation."""
+
+    lane: Lane
+    group: str                      # statistics group for its vehicles
+    weight: float                   # traffic relative to the simulation's spawn rate
+    min_speed: float                # drivers' preferred speeds, km/h
+    max_speed: float
+    choose_turn: Optional[Callable[[random.Random], Optional[Turn]]] = None
 
 
 class VehicleSpawner:
     """
-    Random arrivals for a set of directions.
+    Random arrivals from a set of sources.
 
     Each spawner has its own random generator, so two simulations with the same
     seed receive exactly the same traffic whatever their signals do.
     """
 
-    def __init__(self, spawn_rate: float, min_speed: float, max_speed: float,
-                 seed: Optional[int] = None):
-        """
-        spawn_rate: average vehicles per second in each lane (0-1).
-        min_speed, max_speed: range of drivers' preferred speeds in km/h.
-        """
-        self.speeds = (min_speed / 3.6, max_speed / 3.6)
-        self.direction_weights: Dict[str, float] = {}
+    def __init__(self, sources: List[Source], seed: Optional[int] = None):
+        self.sources = sources
         self._random = random.Random(seed)
-        self.set_spawn_rate(spawn_rate)
 
-    def spawn(self, directions: Iterable, dt: float) -> List[Vehicle]:
-        """Vehicles arriving during the next dt seconds."""
-        arrivals = []
-        for direction in directions:
-            rate = self.spawn_rate * self.direction_weights.get(direction.value, 1.0)
-            if self._random.random() < rate * dt:
-                arrivals.append(Vehicle(direction, self._random.uniform(*self.speeds)))
-        return arrivals
+    def spawn(self, spawn_rate: float, dt: float):
+        """
+        Add the vehicles that arrive during the next dt seconds.
 
-    def set_spawn_rate(self, rate: float):
-        self.spawn_rate = max(0.0, min(1.0, rate))
-
-    def set_direction_weights(self, weights: Dict[str, float]):
-        """Relative traffic per direction, e.g. {"north": 2.0, "east": 0.5}."""
-        self.direction_weights.update({d: max(0.0, w) for d, w in weights.items()})
+        spawn_rate: average vehicles per second for a source with weight 1.
+        """
+        for source in self.sources:
+            if self._random.random() < spawn_rate * source.weight * dt:
+                speed = self._random.uniform(source.min_speed / 3.6, source.max_speed / 3.6)
+                turn = source.choose_turn(self._random) if source.choose_turn else None
+                source.lane.backlog.append(Vehicle(source.group, speed, turn=turn))
