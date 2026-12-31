@@ -1,11 +1,12 @@
 """
-Road & Lane data structures for Stage 1 (4-way single intersection).
+Road layout for Stage 1 (single 4-way intersection), and the Lane shared by both stages.
 """
 
-from enum import Enum
 from dataclasses import dataclass, field
-from typing import List, Optional
-from collections import deque
+from enum import Enum
+from typing import List
+
+from simulation.vehicle import MIN_GAP, VEHICLE_LENGTH, Vehicle, entry_speed
 
 
 class Direction(str, Enum):
@@ -15,47 +16,64 @@ class Direction(str, Enum):
     WEST = "west"
 
 
-# Opposite direction mapping
-OPPOSITE = {
-    Direction.NORTH: Direction.SOUTH,
-    Direction.SOUTH: Direction.NORTH,
-    Direction.EAST: Direction.WEST,
-    Direction.WEST: Direction.EAST,
-}
-
-# Phase pairs — directions that can be green simultaneously
+# Directions that can be green at the same time
 PHASE_NS = (Direction.NORTH, Direction.SOUTH)
 PHASE_EW = (Direction.EAST, Direction.WEST)
 
 
 @dataclass
 class Lane:
-    """A single lane on a road approaching an intersection."""
+    """One approach to an intersection, continuing through it to the exit."""
 
     lane_id: str
-    direction: Direction
-    length: float = 200.0        # metres (total lane length)
-    speed_limit: float = 40.0    # km/h
-    stop_line: float = 180.0     # position where vehicles stop at red
+    direction: Enum
+    stop_line: float    # where vehicles stop on red (metres from the start)
+    exit_at: float      # where vehicles leave the simulation
 
-    # Runtime state — ordered list of vehicle IDs (front of queue first)
-    vehicle_ids: List[str] = field(default_factory=list)
-
-    # Traffic metrics (updated each tick)
-    incoming_count: int = 0       # vehicles that entered this tick
-    passed_count: int = 0         # vehicles that exited this tick
+    vehicles: List[Vehicle] = field(default_factory=list)  # front of the queue first
+    backlog: List[Vehicle] = field(default_factory=list)   # no room to enter yet
 
     @property
-    def queue_length(self) -> int:
-        """Number of vehicles currently in this lane."""
-        return len(self.vehicle_ids)
+    def approaching(self) -> List[Vehicle]:
+        """Vehicles on the lane that have not crossed the stop line."""
+        return [v for v in self.vehicles if v.position <= self.stop_line]
 
+    @property
+    def demand(self) -> int:
+        """Vehicles that still need the signal, including any with no room to enter."""
+        return len(self.approaching) + len(self.backlog)
 
-@dataclass
-class Road:
-    """A road connecting two points (edge → intersection)."""
+    def advance(self, dt: float, may_go: bool, must_clear: bool) -> List[Vehicle]:
+        """
+        Move every vehicle by dt seconds and return those that left.
 
-    road_id: str
-    lanes: List[Lane] = field(default_factory=list)
-    from_intersection: Optional[str] = None
-    to_intersection: Optional[str] = None
+        may_go: the signal is green.
+        must_clear: the signal is yellow, so vehicles too close to stop may continue.
+        """
+        self._admit(dt)
+
+        leader = None
+        for vehicle in self.vehicles:
+            stop_at = None
+            if not may_go and vehicle.position <= self.stop_line:
+                distance = self.stop_line - vehicle.position
+                if not (must_clear and vehicle.braking_distance > distance):
+                    stop_at = self.stop_line
+            vehicle.advance(dt, leader, stop_at)
+            leader = vehicle
+
+        exited = [v for v in self.vehicles if v.position >= self.exit_at]
+        if exited:
+            self.vehicles = [v for v in self.vehicles if v.position < self.exit_at]
+        return exited
+
+    def _admit(self, dt: float):
+        """Let the first backlogged vehicle in if there is room at the start of the lane."""
+        if self.backlog:
+            last = self.vehicles[-1] if self.vehicles else None
+            if last is None or last.position >= VEHICLE_LENGTH + MIN_GAP:
+                vehicle = self.backlog.pop(0)
+                vehicle.speed = entry_speed(vehicle, last)
+                self.vehicles.append(vehicle)
+        for vehicle in self.backlog:
+            vehicle.wait_time += dt

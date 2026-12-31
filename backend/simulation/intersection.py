@@ -1,11 +1,22 @@
 """
-Intersection and TrafficSignal with proper phase management and yellow transitions.
+A signalled intersection with two alternating phases. Used by both stages.
+
+Signal cycle: GREEN -> YELLOW -> ALL RED -> GREEN for the other phase.
+The controller only decides when a green should end. A green that continues simply
+stays green, and there is always a yellow and an all-red gap before the other road goes.
 """
 
+import math
 from enum import Enum
-from dataclasses import dataclass, field
-from typing import Dict, List, Tuple
-from simulation.road import Lane, Direction, PHASE_NS, PHASE_EW
+from typing import Any, Dict, List, Tuple
+
+from ai.base import PhaseDemand, SignalController, SignalView
+from simulation.road import Lane
+from simulation.vehicle import Vehicle
+
+YELLOW_TIME = 3.0    # seconds
+ALL_RED_TIME = 2.0   # seconds; lets the junction empty
+EPSILON = 1e-6
 
 
 class SignalState(str, Enum):
@@ -14,147 +25,126 @@ class SignalState(str, Enum):
     GREEN = "green"
 
 
-# Yellow duration between phase switches (ticks / seconds)
-YELLOW_DURATION = 3
-
-
-@dataclass
-class TrafficSignal:
-    """Traffic signal for one direction at an intersection."""
-
-    direction: Direction
-    state: SignalState = SignalState.RED
-    timer: int = 0               # remaining ticks for current state
-    cycles_since_green: int = 0  # for starvation prevention
-
-
 class PhaseState(str, Enum):
-    """Which phase of the signal cycle we are in."""
-    GREEN_ACTIVE = "green_active"     # a pair has GREEN
-    YELLOW_TRANSITION = "yellow_transition"  # transitioning (YELLOW)
+    GREEN = "green"
+    YELLOW = "yellow"
+    ALL_RED = "all_red"
 
 
-@dataclass
 class Intersection:
-    """
-    A single 4-way intersection with signals for each direction.
-    Manages 2-phase signal cycle: NS ↔ EW with yellow transitions.
-    """
+    """Lanes plus the signals that control them."""
 
-    intersection_id: str
-    x: float = 0.0  # canvas x position
-    y: float = 0.0  # canvas y position
+    def __init__(self, intersection_id: str, phases: Tuple[Tuple[Enum, ...], ...],
+                 lanes: Dict[Enum, Lane], x: float = 0.0, y: float = 0.0):
+        self.intersection_id = intersection_id
+        self.phases = phases
+        self.lanes = lanes
+        self.x = x
+        self.y = y
 
-    signals: Dict[Direction, TrafficSignal] = field(default_factory=dict)
-    incoming_lanes: Dict[Direction, Lane] = field(default_factory=dict)
+        self.phase = 0                       # index of the current phase
+        self.phase_state = PhaseState.GREEN
+        self.elapsed = 0.0                   # seconds in the current state
+        self.conflict_time = 0.0             # seconds the other road has had demand
+        self.reason = "starting"             # why the signal is doing what it is doing
 
-    # Phase management
-    current_green_pair: Tuple[Direction, Direction] = PHASE_NS
-    phase_state: PhaseState = PhaseState.GREEN_ACTIVE
-    _pending_green_pair: Tuple[Direction, Direction] | None = None
-    _pending_green_timer: int = 30
+    # ── Queries ───────────────────────────────────────────
 
-    def __post_init__(self):
-        # Initialize signals for all four directions
-        if not self.signals:
-            for d in Direction:
-                self.signals[d] = TrafficSignal(direction=d)
+    def signal_state(self, direction: Enum) -> SignalState:
+        if direction not in self.phases[self.phase] or self.phase_state == PhaseState.ALL_RED:
+            return SignalState.RED
+        return SignalState(self.phase_state.value)
 
-    # ── Query ─────────────────────────────────────────────
+    def view(self) -> SignalView:
+        """What the controller is allowed to see."""
+        return SignalView(
+            phase=self.phase,
+            green_time=self.elapsed,
+            conflict_time=self.conflict_time,
+            current=self._demand(self.phase),
+            other=self._demand(1 - self.phase),
+        )
 
-    def get_green_directions(self) -> List[Direction]:
-        """Return list of directions currently showing GREEN."""
-        return [d for d, s in self.signals.items() if s.state == SignalState.GREEN]
-
-    def is_green(self, direction: Direction) -> bool:
-        """Check if a specific direction is GREEN."""
-        return self.signals[direction].state == SignalState.GREEN
-
-    # ── Phase Control ────────────────────────────────────
-
-    def start_green_phase(self, green_pair: Tuple[Direction, Direction], green_time: int):
-        """
-        Set a pair of directions to GREEN and the others to RED.
-        """
-        self.current_green_pair = green_pair
-        self.phase_state = PhaseState.GREEN_ACTIVE
-
-        red_pair = tuple(d for d in Direction if d not in green_pair)
-
-        for d in green_pair:
-            self.signals[d].state = SignalState.GREEN
-            self.signals[d].timer = green_time
-            self.signals[d].cycles_since_green = 0
-
-        for d in red_pair:
-            self.signals[d].state = SignalState.RED
-            self.signals[d].timer = 0
-
-    def start_yellow_transition(self, next_green_pair: Tuple[Direction, Direction], next_green_time: int):
-        """
-        Begin yellow transition: current greens → YELLOW, then switch.
-        """
-        self.phase_state = PhaseState.YELLOW_TRANSITION
-        self._pending_green_pair = next_green_pair
-        self._pending_green_timer = next_green_time
-
-        # Current green pair → YELLOW
-        for d in self.current_green_pair:
-            self.signals[d].state = SignalState.YELLOW
-            self.signals[d].timer = YELLOW_DURATION
-
-    def tick_signals(self) -> bool:
-        """
-        Decrement timers by 1.
-        Returns True if the green phase has EXPIRED (timer hit 0)
-        and we need an AI decision.
-        """
-        green_expired = False
-        yellow_expired = False
-
-        for sig in self.signals.values():
-            if sig.timer > 0:
-                sig.timer -= 1
-
-            # Track starvation for directions that aren't green
-            if sig.state == SignalState.RED:
-                sig.cycles_since_green += 1
-
-        # Check phase state
-        if self.phase_state == PhaseState.GREEN_ACTIVE:
-            # Check if any GREEN signal timer expired
-            for d in self.current_green_pair:
-                if self.signals[d].state == SignalState.GREEN and self.signals[d].timer == 0:
-                    green_expired = True
+    def _demand(self, phase: int) -> PhaseDemand:
+        vehicles = 0
+        nearest = math.inf
+        for direction in self.phases[phase]:
+            lane = self.lanes[direction]
+            vehicles += lane.demand
+            for vehicle in lane.vehicles:
+                if vehicle.position <= lane.stop_line:
+                    nearest = min(nearest, lane.stop_line - vehicle.position)
                     break
+        return PhaseDemand(vehicles, nearest)
 
-        elif self.phase_state == PhaseState.YELLOW_TRANSITION:
-            # Check if YELLOW expired
-            all_yellow_done = all(
-                self.signals[d].timer == 0
-                for d in self.current_green_pair
-                if self.signals[d].state == SignalState.YELLOW
+    # ── Simulation ────────────────────────────────────────
+
+    def step(self, dt: float, controller: SignalController) -> List[Vehicle]:
+        """Move vehicles, then update the signals. Returns vehicles that left."""
+        exited = []
+        for direction, lane in self.lanes.items():
+            state = self.signal_state(direction)
+            exited += lane.advance(
+                dt,
+                may_go=state == SignalState.GREEN,
+                must_clear=state == SignalState.YELLOW,
             )
-            if all_yellow_done and self._pending_green_pair is not None:
-                # Yellow done → activate the pending green phase
-                self.start_green_phase(self._pending_green_pair, self._pending_green_timer)
-                self._pending_green_pair = None
+        self._update_signals(dt, controller)
+        return exited
 
-        return green_expired
+    def _update_signals(self, dt: float, controller: SignalController):
+        self.elapsed += dt
 
-    def get_other_pair(self) -> Tuple[Direction, Direction]:
-        """Get the pair that is NOT currently green."""
-        if set(self.current_green_pair) == set(PHASE_NS):
-            return PHASE_EW
-        return PHASE_NS
+        if self.phase_state == PhaseState.GREEN:
+            other_has_demand = any(
+                self.lanes[d].demand for d in self.phases[1 - self.phase]
+            )
+            self.conflict_time = self.conflict_time + dt if other_has_demand else 0.0
+            decision = controller.decide(self.view())
+            self.reason = decision.reason
+            if decision.switch:
+                self._enter(PhaseState.YELLOW)
+        elif self.phase_state == PhaseState.YELLOW:
+            if self.elapsed >= YELLOW_TIME - EPSILON:
+                self._enter(PhaseState.ALL_RED)
+        elif self.elapsed >= ALL_RED_TIME - EPSILON:
+            self.phase = 1 - self.phase
+            self._enter(PhaseState.GREEN)
 
-    def get_lane_metrics(self) -> Dict[Direction, dict]:
-        """Collect metrics from all lanes for AI decision."""
-        metrics = {}
-        for direction, lane in self.incoming_lanes.items():
-            metrics[direction] = {
-                "queue_length": lane.queue_length,
-                "signal_state": self.signals[direction].state.value,
-                "cycles_since_green": self.signals[direction].cycles_since_green,
-            }
-        return metrics
+    def _enter(self, state: PhaseState):
+        self.phase_state = state
+        self.elapsed = 0.0
+        self.conflict_time = 0.0
+
+    # ── State snapshot ────────────────────────────────────
+
+    def get_state(self, controller: SignalController) -> Dict[str, Any]:
+        """
+        JSON-serialisable snapshot. `time_left` is the longest the current state can
+        still last, or None when a green can stay on because nobody else is waiting.
+        """
+        if self.phase_state == PhaseState.GREEN:
+            time_left = controller.time_left(self.view())
+        elif self.phase_state == PhaseState.YELLOW:
+            time_left = YELLOW_TIME - self.elapsed
+        else:
+            time_left = ALL_RED_TIME - self.elapsed
+
+        return {
+            "x": self.x,
+            "y": self.y,
+            "phase_state": self.phase_state.value,
+            "current_phase": [d.value for d in self.phases[self.phase]],
+            "elapsed": round(self.elapsed, 1),
+            "time_left": None if time_left is None else round(max(0.0, time_left), 1),
+            "reason": self.reason,
+            "signals": {d.value: {"state": self.signal_state(d).value} for d in self.lanes},
+            "lanes": {
+                d.value: {
+                    "queue_length": len(lane.approaching),
+                    "waiting_to_enter": len(lane.backlog),
+                    "vehicle_ids": [v.vehicle_id for v in lane.vehicles],
+                }
+                for d, lane in self.lanes.items()
+            },
+        }

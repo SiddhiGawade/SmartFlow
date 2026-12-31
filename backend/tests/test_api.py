@@ -46,8 +46,35 @@ def test_rejects_invalid_spawn_rate(client, prefix, ws_path):
 
 
 @pytest.mark.parametrize("prefix,ws_path", STAGES)
-def test_websocket_streams_ticks(client, prefix, ws_path):
-    client.post(f"{prefix}/start", json={"config": {"speed_multiplier": 10}})
+def test_rejects_unknown_ai_mode(client, prefix, ws_path):
+    res = client.post(f"{prefix}/start", json={"config": {"ai_mode": "optimizer"}})
+    assert res.status_code == 422
+
+
+@pytest.mark.parametrize("prefix,ws_path", STAGES)
+def test_ai_mode_can_be_chosen_and_changed(client, prefix, ws_path):
+    client.post(f"{prefix}/start", json={"config": {"ai_mode": "fixed"}})
+    assert client.get(f"{prefix}/state").json()["ai_mode"] == "fixed"
+    client.post(f"{prefix}/config", json={"ai_mode": "adaptive"})
+    assert client.get(f"{prefix}/state").json()["ai_mode"] == "adaptive"
+
+
+@pytest.mark.parametrize("speed", [1, 10])
+@pytest.mark.parametrize("prefix,ws_path", STAGES)
+def test_websocket_streams_at_the_chosen_speed(client, prefix, ws_path, speed):
+    client.post(f"{prefix}/start", json={"config": {"speed_multiplier": speed}})
     with client.websocket_connect(ws_path) as ws:
         frames = [ws.receive_json() for _ in range(5)]
-    assert [f["tick"] for f in frames] == [1, 2, 3, 4, 5]
+    assert [f["tick"] for f in frames] == [speed * n for n in range(1, 6)]
+
+
+@pytest.mark.parametrize("prefix,ws_path", STAGES)
+def test_websocket_controls(client, prefix, ws_path):
+    client.post(f"{prefix}/start")
+    with client.websocket_connect(ws_path) as ws:
+        ws.receive_json()
+        ws.send_text("not json")
+        ws.send_json({"action": "spawn_rate", "value": 99})
+        ws.send_json({"action": "ai_mode", "value": "fixed"})
+        modes = [ws.receive_json()["ai_mode"] for _ in range(5)]
+    assert modes[-1] == "fixed"

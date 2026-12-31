@@ -1,308 +1,173 @@
 """
-Simulation Engine — Stage 1: Single 4-way intersection.
-Complete tick cycle with yellow transitions and proper vehicle queuing.
+Simulation Engine — Stage 1: single 4-way intersection.
 """
 
-from typing import Dict, List, Any, Optional
-from dataclasses import dataclass, field
+from dataclasses import dataclass
+from typing import Any, Dict, List, Optional
 
-from simulation.road import Road, Lane, Direction, PHASE_NS, PHASE_EW
-
-# How far past the intersection a vehicle travels before being removed
-EXIT_DISTANCE = 200.0  # metres past the lane end
-from simulation.vehicle import Vehicle
-from simulation.intersection import Intersection, SignalState, PhaseState
+from ai.adaptive import AdaptiveController
+from ai.base import SignalController
+from ai.fixed_timer import FixedTimerController
+from simulation.intersection import Intersection
+from simulation.road import PHASE_EW, PHASE_NS, Direction, Lane
 from simulation.spawner import VehicleSpawner
+from simulation.vehicle import Vehicle
+
+EXIT_DISTANCE = 200.0   # metres driven past the junction before a vehicle is removed
+JUNCTION_LENGTH = 20.0  # metres from the stop line to the far side of the junction
 
 
 @dataclass
 class SimulationConfig:
     """Configuration for a simulation run."""
 
-    tick_rate: float = 1.0        # seconds per tick (simulation time)
-    speed_multiplier: float = 1.0 # 2.0 = 2x realtime
-    spawn_rate: float = 0.3       # base spawn probability
-    lane_length: float = 200.0    # metres
-    stop_line: float = 180.0      # where vehicles stop at red
-    ai_mode: str = "rule_based"   # "fixed" or "rule_based"
-    initial_green_time: int = 30  # first phase green time
+    tick_rate: float = 0.1         # simulated seconds per step
+    speed_multiplier: float = 1.0  # 2.0 = twice real time
+    spawn_rate: float = 0.12       # vehicles per second in each lane
+    lane_length: float = 200.0     # metres, including the junction
+    ai_mode: str = "adaptive"      # "adaptive" or "fixed"
+    seed: Optional[int] = None     # same seed = same traffic
+
+    @property
+    def stop_line(self) -> float:
+        return self.lane_length - JUNCTION_LENGTH
 
 
 @dataclass
-class SimulationStats:
-    """Aggregate statistics for the simulation."""
+class TrafficStats:
+    """Totals for a group of vehicles. Waits are in seconds."""
 
-    total_vehicles_spawned: int = 0
-    total_vehicles_passed: int = 0
-    total_wait_ticks: int = 0
-    current_tick: int = 0
-
-    # Per-direction stats
-    passed_per_direction: Dict[str, int] = field(
-        default_factory=lambda: {"north": 0, "south": 0, "east": 0, "west": 0}
-    )
-    wait_per_direction: Dict[str, int] = field(
-        default_factory=lambda: {"north": 0, "south": 0, "east": 0, "west": 0}
-    )
+    spawned: int = 0
+    passed: int = 0
+    wait_time: float = 0.0      # total over vehicles that have left
+    longest_wait: float = 0.0
 
     @property
-    def avg_wait_time(self) -> float:
-        if self.total_vehicles_passed == 0:
-            return 0.0
-        return self.total_wait_ticks / self.total_vehicles_passed
+    def avg_wait(self) -> float:
+        return self.wait_time / self.passed if self.passed else 0.0
 
-    def avg_wait_per_direction(self, direction: str) -> float:
-        passed = self.passed_per_direction.get(direction, 0)
-        if passed == 0:
-            return 0.0
-        return self.wait_per_direction.get(direction, 0) / passed
+    def record_exit(self, vehicle: Vehicle):
+        self.passed += 1
+        self.wait_time += vehicle.wait_time
+        self.longest_wait = max(self.longest_wait, vehicle.wait_time)
 
 
 class SimulationEngine:
     """
-    Core simulation engine for Stage 1 (single 4-way intersection).
-
-    Tick cycle:
-    1. Spawn vehicles
-    2. Move vehicles (respecting signals + queuing)
-    3. Update signal timers (handle yellow transitions)
-    4. AI decision (when green phase expires)
-    5. Broadcast state snapshot
+    Stage 1 simulation. Each step: vehicles arrive, vehicles move, signals update.
     """
 
     def __init__(self, config: Optional[SimulationConfig] = None):
         self.config = config or SimulationConfig()
-        self.intersections: Dict[str, Intersection] = {}
-        self.vehicles: Dict[str, Vehicle] = {}
-        self.spawner = VehicleSpawner(spawn_rate=self.config.spawn_rate)
-        self.stats = SimulationStats()
         self.is_running = False
-        self.ai_controller = None  # set externally
+        self.steps = 0
+        self.stats = {d: TrafficStats() for d in Direction}
+        self.spawner = VehicleSpawner(self.config.spawn_rate, 25, 45, self.config.seed)
+        self.ai_controller = self._make_controller()
 
-    # ── Setup ─────────────────────────────────────────────
-
-    def create_default_intersection(self) -> Intersection:
-        """Create a simple 4-way intersection as per Stage 1 spec."""
-        intersection = Intersection(
-            intersection_id="main",
-            x=400,
-            y=300,
-        )
-
-        # Create incoming lanes for each direction
-        for direction in Direction:
-            lane = Lane(
-                lane_id=f"lane_{direction.value}",
-                direction=direction,
-                length=self.config.lane_length,
+        lanes = {
+            d: Lane(
+                lane_id=f"lane_{d.value}",
+                direction=d,
                 stop_line=self.config.stop_line,
+                exit_at=self.config.lane_length + EXIT_DISTANCE,
             )
-            intersection.incoming_lanes[direction] = lane
+            for d in Direction
+        }
+        self.intersection = Intersection("main", (PHASE_NS, PHASE_EW), lanes, x=400, y=300)
 
-        # Start with North-South green
-        intersection.start_green_phase(PHASE_NS, self.config.initial_green_time)
+    def _make_controller(self) -> SignalController:
+        if self.config.ai_mode == "fixed":
+            return FixedTimerController()
+        return AdaptiveController()
 
-        self.intersections[intersection.intersection_id] = intersection
-        return intersection
+    # ── Core loop ─────────────────────────────────────────
 
-    # ── Core Loop ─────────────────────────────────────────
+    def step(self):
+        """Advance the simulation by one step of `tick_rate` seconds."""
+        dt = self.config.tick_rate
+        self.steps += 1
+
+        for vehicle in self.spawner.spawn(Direction, dt):
+            lane = self.intersection.lanes[vehicle.direction]
+            vehicle.lane_id = lane.lane_id
+            lane.backlog.append(vehicle)
+            self.stats[vehicle.direction].spawned += 1
+
+        for vehicle in self.intersection.step(dt, self.ai_controller):
+            self.stats[vehicle.direction].record_exit(vehicle)
 
     def tick(self) -> Dict[str, Any]:
-        """Advance the simulation by one tick. Returns full state snapshot."""
-        self.stats.current_tick += 1
-
-        # 1. Spawn new vehicles
-        self._spawn_vehicles()
-
-        # 2. Move vehicles (respecting signals & queuing)
-        self._move_vehicles()
-
-        # 3. Tick signal timers & handle yellow transitions
-        self._tick_signals()
-
-        # 4. Build and return state snapshot
+        """Advance by one step and return the new state."""
+        self.step()
         return self.get_state()
 
-    # ── Internal Steps ────────────────────────────────────
+    # ── State snapshot ────────────────────────────────────
 
-    def _spawn_vehicles(self):
-        """Spawn vehicles at the start of each lane."""
-        for intersection in self.intersections.values():
-            directions = list(intersection.incoming_lanes.keys())
-            new_vehicles = self.spawner.maybe_spawn(directions)
-
-            for vehicle in new_vehicles:
-                lane = intersection.incoming_lanes[vehicle.direction]
-                vehicle.lane_id = lane.lane_id
-                vehicle.position = 0.0
-
-                lane.vehicle_ids.append(vehicle.vehicle_id)
-                lane.incoming_count += 1
-                self.vehicles[vehicle.vehicle_id] = vehicle
-                self.stats.total_vehicles_spawned += 1
-
-    def _move_vehicles(self):
-        """
-        Move all vehicles. Vehicles:
-        - Queue behind the vehicle ahead (maintain gap)
-        - Stop at the stop line if signal is RED or YELLOW
-        - Pass through if signal is GREEN
-        """
-        vehicles_to_remove = []
-
-        for intersection in self.intersections.values():
-            for direction, lane in intersection.incoming_lanes.items():
-                can_pass = intersection.is_green(direction)
-
-                # Reset per-tick counters
-                lane.passed_count = 0
-
-                # Process vehicles in order (first in queue = closest to intersection)
-                # We need to sort by position (highest position first = closest to junction)
-                sorted_vids = sorted(
-                    lane.vehicle_ids,
-                    key=lambda vid: self.vehicles[vid].position if vid in self.vehicles else 0,
-                    reverse=True,
-                )
-
-                leader_position = None  # no leader for the first vehicle
-
-                for vid in sorted_vids:
-                    vehicle = self.vehicles.get(vid)
-                    if vehicle is None:
-                        continue
-
-                    # Vehicles travel past lane.length through the intersection
-                    # and exit at lane.length + EXIT_DISTANCE
-                    exited = vehicle.advance(
-                        dt=self.config.tick_rate,
-                        lane_length=lane.length + EXIT_DISTANCE,
-                        stop_line=lane.stop_line,
-                        can_pass=can_pass,
-                        leader_position=leader_position,
-                    )
-
-                    if exited:
-                        vehicles_to_remove.append((vid, lane, vehicle, direction))
-                    else:
-                        # This vehicle becomes the leader for the next one
-                        leader_position = vehicle.position
-
-        # Remove exited vehicles
-        for vid, lane, vehicle, direction in vehicles_to_remove:
-            if vid in lane.vehicle_ids:
-                lane.vehicle_ids.remove(vid)
-            lane.passed_count += 1
-            self.stats.total_vehicles_passed += 1
-            self.stats.total_wait_ticks += vehicle.wait_ticks
-            self.stats.passed_per_direction[direction.value] += 1
-            self.stats.wait_per_direction[direction.value] += vehicle.wait_ticks
-            del self.vehicles[vid]
-
-    def _tick_signals(self):
-        """
-        Tick signal timers. If green phase expired → ask AI for next timings,
-        then begin yellow transition.
-        """
-        for intersection in self.intersections.values():
-            green_expired = intersection.tick_signals()
-
-            if green_expired and self.ai_controller is not None:
-                # Green phase just ended — AI decides what happens next
-                lane_metrics = intersection.get_lane_metrics()
-                new_timings = self.ai_controller.decide(lane_metrics)
-
-                # Determine which pair should be green next and for how long
-                next_pair, next_timer = self._parse_ai_decision(new_timings)
-
-                # Start yellow transition → then auto-switch to next green
-                intersection.start_yellow_transition(next_pair, next_timer)
-
-            elif green_expired and self.ai_controller is None:
-                # No AI — just alternate with fixed 30s
-                other_pair = intersection.get_other_pair()
-                intersection.start_yellow_transition(other_pair, 30)
-
-    def _parse_ai_decision(self, timings: Dict[Direction, dict]):
-        """Parse the AI output to find which pair gets green and for how long."""
-        green_dirs = []
-        green_timer = 30  # default
-
-        for direction, timing in timings.items():
-            if timing["state"] == "green":
-                green_dirs.append(direction)
-                green_timer = timing.get("timer", 30)
-
-        # Determine the pair
-        if set(green_dirs) & set(PHASE_NS):
-            return PHASE_NS, green_timer
-        elif set(green_dirs) & set(PHASE_EW):
-            return PHASE_EW, green_timer
-        else:
-            return PHASE_NS, green_timer  # fallback
-
-    # ── State Snapshot ────────────────────────────────────
+    def active_vehicles(self) -> List[Vehicle]:
+        """Vehicles that have arrived and not left, including any waiting to enter."""
+        return [v for lane in self.intersection.lanes.values()
+                for v in lane.vehicles + lane.backlog]
 
     def get_state(self) -> Dict[str, Any]:
-        """Build a JSON-serialisable state snapshot for the frontend."""
-        intersections_state = {}
-        for iid, intersection in self.intersections.items():
-            signals = {}
-            lanes = {}
-            for d in Direction:
-                sig = intersection.signals[d]
-                signals[d.value] = {
-                    "state": sig.state.value,
-                    "timer": sig.timer,
-                }
-                lane = intersection.incoming_lanes.get(d)
-                if lane:
-                    lanes[d.value] = {
-                        "queue_length": lane.queue_length,
-                        "vehicle_ids": lane.vehicle_ids[:],
-                    }
-
-            intersections_state[iid] = {
-                "x": intersection.x,
-                "y": intersection.y,
-                "signals": signals,
-                "lanes": lanes,
-                "phase_state": intersection.phase_state.value,
-                "current_green": [d.value for d in intersection.current_green_pair],
-            }
-
-        vehicles_state = {}
-        for vid, v in self.vehicles.items():
-            vehicles_state[vid] = {
-                "lane_id": v.lane_id,
-                "direction": v.direction.value,
-                "position": round(v.position, 1),
-                "is_waiting": v.is_waiting,
-                "wait_ticks": v.wait_ticks,
-            }
-
+        """JSON-serialisable snapshot for the frontend."""
+        total = combine(self.stats.values())
         return {
-            "tick": self.stats.current_tick,
-            "intersections": intersections_state,
-            "vehicles": vehicles_state,
+            "tick": self.steps,
+            "time": round(self.steps * self.config.tick_rate, 1),
+            "ai_mode": self.config.ai_mode,
+            "intersections": {"main": self.intersection.get_state(self.ai_controller)},
+            "vehicles": {
+                v.vehicle_id: vehicle_state(v)
+                for lane in self.intersection.lanes.values()
+                for v in lane.vehicles
+            },
             "stats": {
-                "total_spawned": self.stats.total_vehicles_spawned,
-                "total_passed": self.stats.total_vehicles_passed,
-                "avg_wait_time": round(self.stats.avg_wait_time, 2),
-                "active_vehicles": len(self.vehicles),
-                "passed_per_direction": self.stats.passed_per_direction.copy(),
+                "total_spawned": total.spawned,
+                "total_passed": total.passed,
+                "avg_wait_time": round(total.avg_wait, 2),
+                "longest_wait": round(total.longest_wait, 1),
+                "active_vehicles": len(self.active_vehicles()),
+                "passed_per_direction": {d.value: s.passed for d, s in self.stats.items()},
                 "avg_wait_per_direction": {
-                    d: round(self.stats.avg_wait_per_direction(d), 2)
-                    for d in ["north", "south", "east", "west"]
+                    d.value: round(s.avg_wait, 2) for d, s in self.stats.items()
                 },
             },
         }
 
     # ── Controls ──────────────────────────────────────────
 
-    def update_config(self, **kwargs):
-        """Update simulation config at runtime."""
-        for key, value in kwargs.items():
-            if hasattr(self.config, key):
-                setattr(self.config, key, value)
-        self.spawner.set_spawn_rate(self.config.spawn_rate)
+    def update_config(self, spawn_rate: Optional[float] = None,
+                      speed_multiplier: Optional[float] = None,
+                      ai_mode: Optional[str] = None):
+        """Change settings while running."""
+        if spawn_rate is not None:
+            self.config.spawn_rate = spawn_rate
+            self.spawner.set_spawn_rate(spawn_rate)
+        if speed_multiplier is not None:
+            self.config.speed_multiplier = speed_multiplier
+        if ai_mode is not None:
+            self.config.ai_mode = ai_mode
+            self.ai_controller = self._make_controller()
+
+
+def combine(groups) -> TrafficStats:
+    """Add several TrafficStats together."""
+    groups = list(groups)
+    return TrafficStats(
+        spawned=sum(g.spawned for g in groups),
+        passed=sum(g.passed for g in groups),
+        wait_time=sum(g.wait_time for g in groups),
+        longest_wait=max(g.longest_wait for g in groups),
+    )
+
+
+def vehicle_state(vehicle: Vehicle) -> Dict[str, Any]:
+    return {
+        "lane_id": vehicle.lane_id,
+        "direction": vehicle.direction.value,
+        "position": round(vehicle.position, 1),
+        "speed": round(vehicle.speed, 1),
+        "is_waiting": vehicle.is_waiting,
+        "wait_time": round(vehicle.wait_time, 1),
+    }

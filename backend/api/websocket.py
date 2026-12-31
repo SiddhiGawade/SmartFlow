@@ -5,144 +5,77 @@ Supports both Stage 1 (4-way intersection) and Stage 2 (Highway + Service Roads)
 
 import asyncio
 import json
+import logging
+
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from pydantic import ValidationError
+
+from api import routes
+from models.schemas import SimulationConfigRequest
 
 router = APIRouter()
+logger = logging.getLogger("uvicorn.error")
+
+FRAME_TIME = 0.1  # seconds between updates sent to the browser
+
+# WebSocket action -> configuration field it changes
+CONFIG_ACTIONS = {
+    "speed": "speed_multiplier",
+    "spawn_rate": "spawn_rate",
+    "ai_mode": "ai_mode",
+}
 
 
 @router.websocket("/ws/simulation")
 async def simulation_websocket(websocket: WebSocket):
-    """
-    WebSocket endpoint that streams Stage 1 simulation state every tick.
-    """
-    await websocket.accept()
-
-    try:
-        while True:
-            from api.routes import get_engine
-
-            engine = get_engine()
-
-            if engine is not None and engine.is_running:
-                state = engine.tick()
-                await websocket.send_json(state)
-
-                delay = engine.config.tick_rate / engine.config.speed_multiplier
-                await asyncio.sleep(delay)
-            else:
-                await asyncio.sleep(0.5)
-
-            # Check for incoming messages (non-blocking)
-            try:
-                data = await asyncio.wait_for(
-                    websocket.receive_text(),
-                    timeout=0.01,
-                )
-                msg = json.loads(data)
-                await _handle_ws_message(msg)
-            except asyncio.TimeoutError:
-                pass
-            except json.JSONDecodeError:
-                pass
-
-    except WebSocketDisconnect:
-        pass
-    except Exception:
-        pass
+    """Stream Stage 1 simulation state."""
+    await _stream(websocket, routes.get_engine)
 
 
 @router.websocket("/ws/simulation/stage2")
 async def highway_simulation_websocket(websocket: WebSocket):
-    """
-    WebSocket endpoint that streams Stage 2 highway simulation state every tick.
-    """
+    """Stream Stage 2 highway simulation state."""
+    await _stream(websocket, routes.get_highway_engine)
+
+
+async def _stream(websocket: WebSocket, get_engine):
+    """Advance the simulation in real time and send its state after every frame."""
     await websocket.accept()
+    owed = 0.0  # simulated seconds not yet run
 
     try:
         while True:
-            from api.routes import get_highway_engine
-
-            engine = get_highway_engine()
-
+            engine = get_engine()
             if engine is not None and engine.is_running:
-                state = engine.tick()
-                await websocket.send_json(state)
+                owed += FRAME_TIME * engine.config.speed_multiplier
+                while owed >= engine.config.tick_rate - 1e-9:
+                    engine.step()
+                    owed -= engine.config.tick_rate
+                await websocket.send_json(engine.get_state())
 
-                delay = engine.config.tick_rate / engine.config.speed_multiplier
-                await asyncio.sleep(delay)
-            else:
-                await asyncio.sleep(0.5)
-
-            # Check for incoming messages (non-blocking)
+            # Wait for the next frame, handling a control message if one arrives
             try:
-                data = await asyncio.wait_for(
-                    websocket.receive_text(),
-                    timeout=0.01,
-                )
-                msg = json.loads(data)
-                await _handle_ws_message_stage2(msg)
+                text = await asyncio.wait_for(websocket.receive_text(), timeout=FRAME_TIME)
+                _handle_message(get_engine(), text)
             except asyncio.TimeoutError:
                 pass
-            except json.JSONDecodeError:
-                pass
-
     except WebSocketDisconnect:
         pass
     except Exception:
-        pass
+        logger.exception("Simulation stream failed")
 
 
-async def _handle_ws_message(msg: dict):
-    """Handle control messages from the frontend via WebSocket (Stage 1)."""
-    from api.routes import get_engine
-
-    engine = get_engine()
-    if engine is None:
-        return
-
-    action = msg.get("action")
-
-    if action == "pause":
-        engine.is_running = not engine.is_running
-
-    elif action == "speed":
-        value = msg.get("value", 1.0)
-        engine.config.speed_multiplier = max(0.1, min(10.0, float(value)))
-
-    elif action == "spawn_rate":
-        value = msg.get("value", 0.3)
-        engine.spawner.set_spawn_rate(float(value))
-
-    elif action == "ai_mode":
-        from ai.rule_based import RuleBasedController
-        from ai.fixed_timer import FixedTimerController
-
-        mode = msg.get("value", "rule_based")
-        if mode == "fixed":
-            engine.ai_controller = FixedTimerController()
-        else:
-            engine.ai_controller = RuleBasedController()
-        engine.config.ai_mode = mode
-
-
-async def _handle_ws_message_stage2(msg: dict):
-    """Handle control messages from the frontend via WebSocket (Stage 2)."""
-    from api.routes import get_highway_engine
-
-    engine = get_highway_engine()
-    if engine is None:
-        return
-
-    action = msg.get("action")
-
-    if action == "pause":
-        engine.is_running = not engine.is_running
-
-    elif action == "speed":
-        value = msg.get("value", 1.0)
-        engine.config.speed_multiplier = max(0.1, min(10.0, float(value)))
-
-    elif action == "spawn_rate":
-        value = msg.get("value", 0.3)
-        engine.spawner.set_highway_rate(float(value))
-        engine.spawner.set_service_rate(float(value) * 0.5)
+def _handle_message(engine, text: str):
+    """Apply a control message such as {"action": "speed", "value": 2}."""
+    try:
+        message = json.loads(text)
+        action, value = message.get("action"), message.get("value")
+        if engine is None:
+            return
+        if action == "pause":
+            engine.is_running = not engine.is_running
+        elif action in CONFIG_ACTIONS:
+            update = SimulationConfigRequest(**{CONFIG_ACTIONS[action]: value})
+            engine.update_config(update.spawn_rate, update.speed_multiplier, update.ai_mode)
+    except (json.JSONDecodeError, AttributeError, ValidationError):
+        logger.warning("Ignored an invalid control message")
