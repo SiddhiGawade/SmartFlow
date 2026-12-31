@@ -14,6 +14,7 @@
 /* Layout */
 .about-container {
     min-height: 100vh;
+    min-height: 100dvh;
     padding: 5rem 1.5rem;
     background-color: #fefae0;
     display: flex;
@@ -23,7 +24,6 @@
     justify-content: center;
     position: relative;
     z-index: 10;
-    font-family: 'Outfit', sans-serif;
 }
 
 .about-wrapper {
