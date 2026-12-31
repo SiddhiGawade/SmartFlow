@@ -50,11 +50,11 @@ export default function Signals({ map, playback }) {
         <boxGeometry args={[5.4, 0.12, 1.2]} />
       </mesh>
       <group position={[post.x, 0, post.z]} rotation-y={post.angle + Math.PI}>
-        <mesh position-y={2.4}>
+        <mesh position-y={2.4} castShadow>
           <cylinderGeometry args={[0.18, 0.18, 4.8]} />
           <meshStandardMaterial color="#555" />
         </mesh>
-        <mesh position-y={6.6}>
+        <mesh position-y={6.6} castShadow>
           <boxGeometry args={[1.9, 4.8, 1]} />
           <meshStandardMaterial color="#1c1c1c" />
         </mesh>

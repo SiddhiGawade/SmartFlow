@@ -28,7 +28,7 @@ const CROSSINGS = [-CROSSING_SPACING, 0, CROSSING_SPACING].map((x) => ({ x, z: 0
  *   name of its signal at those junctions.
  * `labels`: names to write on the map (optional).
  * `view`: how much of the map the camera shows from above, measured from the middle, and
- *   where it stands for the side view (in the direction `side`, `sideDistance` metres away).
+ *   where it stands for the city view: how many metres from the junction, in which direction.
  */
 export const MAPS = {
   stage1: {
@@ -36,7 +36,7 @@ export const MAPS = {
     lanes: Object.fromEntries(
       Object.keys(HEADINGS).map((d) => [d, { direction: d, signal: d, junctions: ['main'] }]),
     ),
-    view: { halfWidth: 72, halfDepth: 68, side: [0.75, 0.62, 1], sideDistance: 100 },
+    view: { halfWidth: 72, halfDepth: 68, city: { direction: [0.62, 0.5, 1], distance: 82 } },
   },
   stage2: {
     junctions: Object.fromEntries(CROSSINGS.map((place, i) => [`crossing_${i}`, place])),
@@ -66,7 +66,7 @@ export const MAPS = {
       x: x - 26,
       z: -13,
     })),
-    view: { halfWidth: 160, halfDepth: 70, side: [0.12, 0.55, 1], sideDistance: 250 },
+    view: { halfWidth: 160, halfDepth: 70, city: { direction: [1, 0.5, 0.42], distance: 105 } },
   },
 };
 

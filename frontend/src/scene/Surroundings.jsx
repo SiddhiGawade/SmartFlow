@@ -84,7 +84,7 @@ function plan({ junctions, view }) {
 
 function Flat({ size, at = [0, 0, 0], colour }) {
   return (
-    <mesh rotation-x={-Math.PI / 2} position={at}>
+    <mesh rotation-x={-Math.PI / 2} position={at} receiveShadow>
       <planeGeometry args={size} />
       <meshStandardMaterial color={colour} />
     </mesh>
@@ -106,7 +106,7 @@ function Junction({ x, z }) {
             at={[sx * (ROAD_HALF_WIDTH + corner / 2), 0.1, sz * (ROAD_HALF_WIDTH + corner / 2)]}
             colour={ROAD_COLOUR}
           />
-          <mesh rotation-x={-Math.PI / 2} position={[sx * STOP_LINE, 0.14, sz * STOP_LINE]}>
+          <mesh rotation-x={-Math.PI / 2} position={[sx * STOP_LINE, 0.14, sz * STOP_LINE]} receiveShadow>
             <circleGeometry args={[corner, 16, Math.atan2(sz, -sx) - Math.PI / 4, Math.PI / 2]} />
             <meshStandardMaterial color="#c9c5bb" />
           </mesh>
@@ -170,11 +170,11 @@ function Buildings({ plots }) {
 
   return groups.map(({ walls, roofs }, i) => (
     <group key={BUILDING_HEIGHTS[i]}>
-      <Copies items={walls}>
+      <Copies items={walls} castShadow>
         <boxGeometry args={[BUILDING_WIDTH, BUILDING_HEIGHTS[i], BUILDING_WIDTH]} />
         <meshStandardMaterial map={textures[i]} />
       </Copies>
-      <Copies items={roofs}>
+      <Copies items={roofs} castShadow>
         <boxGeometry args={[BUILDING_WIDTH + 0.8, 0.5, BUILDING_WIDTH + 0.8]} />
         <meshStandardMaterial color="#9c8f86" />
       </Copies>
@@ -196,11 +196,11 @@ function Trees({ plots }) {
   );
   return (
     <>
-      <Copies items={trunks}>
+      <Copies items={trunks} castShadow>
         <cylinderGeometry args={[0.45, 0.55, 3, 8]} />
         <meshStandardMaterial color="#7a5230" />
       </Copies>
-      <Copies items={leaves}>
+      <Copies items={leaves} castShadow>
         <icosahedronGeometry args={[3, 1]} />
         <meshStandardMaterial flatShading />
       </Copies>
@@ -212,7 +212,7 @@ const placer = new Object3D();
 const tint = new Color();
 
 /** Draws the same shape in many places. Its children are the geometry and the material. */
-function Copies({ items, children }) {
+function Copies({ items, castShadow = false, children }) {
   const mesh = useRef();
   useLayoutEffect(() => {
     items.forEach(({ position, angle = 0, scale = 1, colour }, i) => {
@@ -229,7 +229,12 @@ function Copies({ items, children }) {
   }, [items]);
 
   return (
-    <instancedMesh ref={mesh} args={[undefined, undefined, items.length]}>
+    <instancedMesh
+      ref={mesh}
+      args={[undefined, undefined, items.length]}
+      castShadow={castShadow}
+      receiveShadow
+    >
       {children}
     </instancedMesh>
   );
