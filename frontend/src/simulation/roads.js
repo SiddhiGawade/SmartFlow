@@ -60,7 +60,7 @@ export const MAPS = {
         ),
       ),
     },
-    labels: CROSSINGS.map(({ x }, i) => ({ text: `Crossing ${i + 1}`, x: x + 26, z: -13 })),
+    labels: CROSSINGS.map(({ x }, i) => ({ text: `Crossing ${i + 1}`, x: x - 26, z: -13 })),
     view: { halfWidth: 160, halfDepth: 70, side: [0.12, 0.55, 1], sideDistance: 250 },
   },
 };
