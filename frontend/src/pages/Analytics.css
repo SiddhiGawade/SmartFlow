@@ -19,8 +19,9 @@
 }
 
 .analytics-header h1 {
-    font-size: 1.8rem;
+    font-size: clamp(1.9rem, 4.5vw, 3rem);
     font-weight: 800;
+    letter-spacing: -0.02em;
 }
 
 .analytics-content p,
@@ -32,9 +33,7 @@
 .analytics-content .card {
     padding: 20px 24px;
     background: #ffffff;
-    border: 3px solid #dda15e;
-    border-radius: 20px;
-    box-shadow: 0 10px 30px rgba(221, 161, 94, 0.15);
+    border-radius: var(--radius-large);
 }
 
 .analytics-content h2 {
@@ -49,16 +48,20 @@
     gap: 20px;
 }
 
-.headline h2 {
-    color: #606c38;
-    font-size: 0.95rem;
+/* The same look as the results on the landing page */
+.analytics-content .headline {
+    padding: 14px 0 0;
+    background: none;
+    border-top: 3px solid var(--brand);
+    border-radius: 0;
 }
 
 .analytics-content .headline-value {
     color: #283618;
-    font-size: 2rem;
+    font-size: clamp(2.2rem, 4.2vw, 3.2rem);
     font-weight: 800;
-    line-height: 1.3;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
 }
 
 .card-header {
@@ -102,11 +105,12 @@
 }
 
 .live-buttons button {
-    min-width: 90px;
-    padding: 8px 18px;
+    min-width: 100px;
+    min-height: 46px;
+    padding: 8px 22px;
     background: #ffffff;
-    border: 2px solid #dda15e;
-    border-radius: 12px;
+    border: 2px solid var(--brand);
+    border-radius: 999px;
     color: #283618;
     font-weight: 700;
 }
@@ -146,9 +150,10 @@
 }
 
 .live .choice-btn {
-    padding: 5px 12px;
+    min-height: 40px;
+    padding: 5px 14px;
     background: #ffffff;
-    border: 1px solid #457b9d;
+    border: 1px solid var(--ink);
     border-radius: 0;
     color: #283618;
     font-size: 0.85rem;
@@ -168,7 +173,7 @@
 }
 
 .live .choice-btn.active {
-    background: #457b9d;
+    background: var(--ink);
     color: #ffffff;
 }
 

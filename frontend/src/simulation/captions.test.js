@@ -52,12 +52,12 @@ describe('describeMoment', () => {
     const more = { reason: 'ai gave more time', choice: { seconds: 5, here: 6, other: 1 } };
     assert.equal(
       moment(more, { ai_mode: 'ai' }).text,
-      'The AI sees 6 on North-South and 1 on East-West. It adds 5 seconds.',
+      'The AI saw 6 on North-South and 1 on East-West, and added 5 seconds.',
     );
     const end = { reason: 'ai chose the other road', choice: { seconds: 0, here: 1, other: 4 } };
     assert.equal(
       moment({ ...end, phase_state: 'yellow' }, { ai_mode: 'ai' }).text,
-      'The AI sees 1 on North-South and 4 on East-West. East-West goes next.',
+      'The AI saw 1 on North-South and 4 on East-West. East-West goes next.',
     );
   });
 

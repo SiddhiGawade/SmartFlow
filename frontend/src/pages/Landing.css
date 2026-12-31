@@ -1,476 +1,515 @@
-.landing-container {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  height: 100vh;
-  height: 100dvh;
-  overflow: hidden;
-  /* The car drives out of view */
-  position: relative;
-  background-color: #fefae0;
-  color: #283618;
+.landing {
+  background: var(--cream);
+  color: var(--ink);
 }
 
-/* STANDALONE LOGO */
-.standalone-logo {
-  position: absolute;
-  top: 20px;
-  left: 30px;
-  width: 160px;
-  height: 160px;
-  object-fit: contain;
-  background-color: #fefae0;
-  /* Optional: matches background to look clean in the circle */
-  border-radius: 50%;
-  border: 4px solid #dda15e;
-  /* Outline color matching theme */
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
-  /* Shadow effect */
-  z-index: 60;
-}
-
-/* NAVIGATION HEADER PILL */
-.landing-navbar {
-  position: absolute;
-  top: 30px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.8rem 4rem;
-  background-color: #45301d;
-  border-radius: 100px;
-  z-index: 50;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
-  width: fit-content;
-}
-
-.landing-navbar-links {
-  display: flex;
-  gap: 2.5rem;
-}
-
-.landing-navbar-links a {
-  text-decoration: none;
+.landing h2 {
+  font-size: clamp(1.9rem, 4.5vw, 3rem);
   font-weight: 800;
-  font-size: 1.1rem;
-  color: #ffffff;
-  letter-spacing: 1px;
-  position: relative;
-  transition: color 0.3s ease;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
-.landing-navbar-links a::after {
-  content: '';
-  position: absolute;
-  bottom: -4px;
-  left: 0;
-  width: 0%;
-  height: 3px;
-  background-color: #ffe69a;
-  transition: width 0.3s ease;
-  border-radius: 2px;
-}
-
-.landing-navbar-links a:hover {
-  color: #ffe69a;
-}
-
-.landing-navbar-links a:hover::after {
-  width: 100%;
-}
-
-/* SKY AND HEADINGS */
-.sky {
-  flex: 1;
+/* ── Bar ─────────────────────────────────────────────── */
+.landing-bar {
+  position: fixed;
+  top: var(--space-4);
+  left: var(--space-4);
+  right: var(--space-4);
+  z-index: 20;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
   align-items: center;
-  z-index: 10;
-  user-select: none;
+  gap: var(--space-5);
+  max-width: 1200px;
+  height: 56px;
+  margin: 0 auto;
+  padding: 0 6px 0 var(--space-4);
+  background: var(--panel);
+  border: 1px solid var(--panel-line);
+  border-radius: 999px;
+  backdrop-filter: blur(10px);
+  color: var(--panel-text);
 }
 
-.pixel-title {
-  font-size: 5rem;
-  font-weight: 900;
-  color: #283618;
-  margin: 0 0 0.5rem 0;
-  text-transform: uppercase;
-  letter-spacing: -2px;
-  animation: float 4s ease-in-out infinite;
-}
-
-.pixel-subtitle {
-  font-size: 1.5rem;
+.landing-bar a {
+  color: inherit;
   font-weight: 600;
-  color: #432818;
-  margin: 0 0 2.5rem 0;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-}
-
-.start-btn {
-  font-weight: 800;
   text-decoration: none;
-  background-color: #4f772d;
-  color: #fff;
-  border: none;
-  border-radius: 50px;
-  padding: 1.2rem 3rem;
-  font-size: 1.2rem;
-  cursor: pointer;
-  letter-spacing: 1px;
-  box-shadow: 0 10px 20px rgba(33, 247, 0, 0.3);
-  transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
 }
 
-.start-btn:hover {
-  background-color: #132a13;
-  transform: translateY(-4px);
-  box-shadow: 0 15px 25px rgba(165, 247, 0, 0.4);
+.landing-bar nav {
+  display: flex;
+  gap: var(--space-5);
+  margin-left: auto;
 }
 
-.start-btn:active {
-  transform: translateY(1px);
-  box-shadow: 0 5px 10px rgba(222, 247, 0, 0.4);
+.landing-bar nav a {
+  padding: 10px 0;
+  color: var(--panel-text-soft);
 }
 
-/* BACKGROUND CITYSCAPE (Now styled as distant hills/buildings with the theme colors) */
-.cityscape {
+.landing-bar nav a:hover {
+  color: var(--panel-text);
+}
+
+.landing-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 1.1rem;
+}
+
+.landing .landing-brand {
+  font-weight: 800;
+}
+
+.landing-brand img {
+  height: 28px;
+}
+
+.landing-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 54px;
+  padding: 0 28px;
+  background: var(--brand);
+  border-radius: 999px;
+  color: #ffffff;
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.2s;
+}
+
+.landing .landing-button {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.landing-button:hover {
+  background: #3f6123;
+}
+
+.landing-button.small {
+  min-height: 44px;
+  padding: 0 20px;
+  font-size: 0.98rem;
+}
+
+.landing-button.quiet {
+  background: rgb(255 255 255 / 0.14);
+  backdrop-filter: blur(6px);
+}
+
+.landing-button.quiet:hover {
+  background: rgb(255 255 255 / 0.26);
+}
+
+/* ── The city, with the first three sections over it ─── */
+.landing-story {
+  position: relative;
+  color: #ffffff;
+}
+
+.landing-city {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100lvh;
+  margin-bottom: -100vh;
+  margin-bottom: -100lvh;
+  background: #44484f;
+  overflow: hidden;
+}
+
+.landing-city img,
+.landing-canvas {
   position: absolute;
-  bottom: 25vh;
-  /* Just above the road */
-  width: 100vw;
-  height: 20vh;
-  background:
-    linear-gradient(#283618 50%, transparent 50%),
-    linear-gradient(90deg, rgba(40, 54, 24, 0.4) 50%, transparent 50%),
-    repeating-linear-gradient(90deg, #283618 0, #283618 80px, transparent 80px, transparent 160px);
-  background-size: 160px 100%, 200px 100%, 260px 100%;
-  opacity: 0.15;
-  z-index: 1;
-}
-
-/* ROAD SECTION (Bottom 25vh) */
-.road-container {
-  position: absolute;
-  bottom: 0;
-  width: 100vw;
-  height: 25vh;
-  background-color: #2b2b2c;
-  border-top: 6px solid #4a4e69;
-  z-index: 5;
-  box-shadow: 0 -10px 30px rgba(40, 54, 24, 0.1);
-}
-
-/* Center road marking */
-.road {
+  inset: 0;
   width: 100%;
   height: 100%;
+  object-fit: cover;
+}
+
+.landing-canvas {
+  opacity: 0;
+  transition: opacity 0.9s;
+}
+
+.landing-canvas.ready {
+  opacity: 1;
+}
+
+/* Keeps white text readable on any part of the city */
+.landing-city::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgb(14 18 24 / 0.86), rgb(14 18 24 / 0.7) 38%, transparent 68%);
+}
+
+.landing-story section {
   position: relative;
   display: flex;
   align-items: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 100px var(--space-5) var(--space-6);
+}
+
+.landing-story section + section {
+  min-height: 115vh;
+}
+
+.landing-words {
+  max-width: 520px;
+  text-shadow: 0 1px 14px rgb(14 18 24 / 0.5);
+}
+
+.landing-words h1 {
+  font-size: clamp(2.5rem, 5.6vw, 4.3rem);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.landing-words p {
+  margin-top: var(--space-4);
+  font-size: 1.2rem;
+  line-height: 1.55;
+}
+
+.landing-words p a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+.landing-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+  text-shadow: none;
+}
+
+.landing-idea {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+  list-style: none;
+}
+
+.landing-idea li {
+  padding: var(--space-4);
+  background: rgb(20 24 31 / 0.6);
+  border: 1px solid var(--panel-line);
+  border-radius: var(--radius);
+  font-size: 1.1rem;
+  line-height: 1.4;
+}
+
+.landing-idea strong {
+  display: block;
+  color: #8ecdf7;
+  font-size: 1.25rem;
+}
+
+/* ── The rest of the page ────────────────────────────── */
+.landing-page {
+  position: relative;
+  z-index: 1;
+  background: var(--cream);
+}
+
+.landing-page > section {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--space-7) var(--space-5) 0;
+  scroll-margin-top: 40px;
+}
+
+.landing-page > section:last-child {
+  padding-bottom: var(--space-7);
+}
+
+.landing-lead {
+  max-width: 640px;
+  margin-top: var(--space-3);
+  color: var(--ink-soft);
+  font-size: 1.15rem;
+  line-height: 1.5;
+}
+
+.landing-page h3 {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.landing-page p {
+  line-height: 1.5;
+}
+
+.landing-cards {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-5);
+  margin-top: var(--space-5);
+}
+
+.landing-card {
   overflow: hidden;
+  background: var(--paper);
+  border-radius: var(--radius-large);
+  box-shadow: var(--shadow);
+  color: inherit;
+  text-decoration: none;
 }
 
-.lines {
-  width: 200%;
-  height: 10px;
-  background: repeating-linear-gradient(90deg,
-      #ffca3a 0px,
-      #ffca3a 60px,
-      transparent 60px,
-      transparent 120px);
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  opacity: 0.8;
+.landing-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 8 / 5;
+  object-fit: cover;
 }
 
-/* TRAFFIC LIGHT */
-.traffic-light-pole {
-  position: absolute;
-  left: 15vw;
-  bottom: 100%;
-  /* Sits on top edge of road */
-  width: 16px;
-  height: 25vh;
-  background-color: #283618;
-  border-radius: 8px 8px 0 0;
-  z-index: 4;
+.landing-card h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: var(--space-4) var(--space-5) 4px;
 }
 
-.traffic-light-box {
-  position: absolute;
-  top: -160px;
-  /* Above the pole */
-  left: -22px;
-  /* Center with pole */
-  width: 60px;
-  height: 180px;
-  background: #283618;
-  border-radius: 16px;
+.landing-card h3 svg {
+  transition: transform 0.2s;
+}
+
+.landing-card:hover h3 svg {
+  transform: translateX(5px);
+}
+
+.landing-card p {
+  padding: 0 var(--space-5) var(--space-5);
+  color: var(--ink-soft);
+}
+
+.landing-results {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-5);
+  margin-top: var(--space-5);
+}
+
+.landing-results > div {
   display: flex;
   flex-direction: column;
-  justify-content: space-evenly;
+  padding-top: var(--space-4);
+  border-top: 3px solid var(--brand);
+}
+
+.landing-number {
+  order: -1;
+  font-size: clamp(2.2rem, 4.2vw, 3.2rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.landing-results dt {
+  margin: 4px 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.landing-results dd:last-child {
+  color: var(--ink-soft);
+  line-height: 1.45;
+}
+
+.landing-more {
+  display: inline-flex;
   align-items: center;
-  box-shadow: 0 10px 25px rgba(40, 54, 24, 0.4), inset 0 0 10px rgba(0, 0, 0, 0.5);
-  padding: 10px 0;
-  box-sizing: border-box;
+  gap: 6px;
+  min-height: 44px;
+  margin-top: var(--space-4);
+  color: var(--brand);
+  font-size: 1.1rem;
+  font-weight: 700;
 }
 
-.light {
-  width: 36px;
-  height: 36px;
+.landing-reasons {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-5);
+  margin-top: var(--space-5);
+  list-style: none;
+}
+
+.landing-reasons svg {
+  margin-bottom: var(--space-2);
+  color: var(--brand);
+}
+
+.landing-reasons p,
+.landing-real p {
+  margin-top: 6px;
+  color: var(--ink-soft);
+}
+
+.landing-real {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-5);
+}
+
+.landing-real h2 {
+  grid-column: 1 / -1;
+}
+
+.landing-real > div {
+  padding: var(--space-5);
+  background: var(--paper);
+  border-radius: var(--radius-large);
+}
+
+.landing-team {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-5);
+  margin-top: var(--space-5);
+  list-style: none;
+}
+
+.landing-team li {
+  display: flex;
+  gap: var(--space-5);
+}
+
+.landing-team img {
+  flex: none;
+  width: 130px;
+  height: 130px;
   border-radius: 50%;
-  background-color: #1a1a1a;
-  box-shadow: inset 0 4px 6px rgba(0, 0, 0, 0.8), 0 1px 1px rgba(255, 255, 255, 0.1);
-  transition: all 0.3s ease-in-out;
-  box-sizing: border-box;
+  object-fit: cover;
 }
 
-.light:not(.on) {
-  filter: blur(1.5px) brightness(0.4);
-  box-shadow: inset 0 8px 15px rgba(0, 0, 0, 0.9);
+.landing-team strong {
+  color: var(--brand);
 }
 
-.light.red {
-  background-color: #ef4444;
-  box-shadow: 0 0 8px #ef4444;
+.landing-team p {
+  margin: 4px 0 var(--space-2);
+  color: var(--ink-soft);
 }
 
-.light.yellow {
-  background-color: #eab308;
-  box-shadow: 0 0 8px #eab308;
+.landing-team a {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -10px;
+  margin-right: 14px;
+  color: var(--ink);
 }
 
-.light.green {
-  background-color: #22c55e;
-  box-shadow: 0 0 8px #22c55e;
+.landing-team a:hover {
+  color: var(--brand);
 }
 
-.light.red.on {
-  background-color: #ff4d4d;
-  box-shadow: 0 0 25px #ff4d4d, inset 0 0 10px rgba(255, 255, 255, 0.8);
-  filter: blur(0) brightness(1);
+.landing-footer {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-6);
+  padding: var(--space-6) var(--space-5);
+  background: var(--asphalt);
+  color: var(--panel-text);
 }
 
-.light.yellow.on {
-  background-color: #ffd700;
-  box-shadow: 0 0 25px #ffd700, inset 0 0 10px rgba(255, 255, 255, 0.8);
-  filter: blur(0) brightness(1);
+.landing-footer p,
+.landing-footer > a:last-child {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: inherit;
 }
 
-.light.green.on {
-  background-color: #00cc66;
-  box-shadow: 0 0 25px #00cc66, inset 0 0 10px rgba(255, 255, 255, 0.8);
-  filter: blur(0) brightness(1);
+.landing-footer p {
+  font-size: 1.2rem;
+  font-weight: 700;
 }
 
-/* CAR STYLES */
-.car {
-  position: absolute;
-  left: 5vw;
-  bottom: 25%;
-  width: 180px;
-  height: 50px;
-  z-index: 10;
-  /* Scale up the car by 1.5x */
-  transform: scale(1.6);
-  transform-origin: bottom center;
-  /* Ease-in-out gives a nice start-up acceleration */
-  transition: transform 6s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.car.drive {
-  /* Drive past the right edge while maintaining scale */
-  transform: translateX(120vw) scale(1.5);
-}
-
-.car-roof {
-  position: absolute;
-  top: -30px;
-  left: 40px;
-  width: 90px;
-  height: 70px;
-  background-color: #6b929f;
-  border-radius: 20px 30px 0 0;
-  box-sizing: border-box;
-}
-
-/* Windows inside the roof */
-.car-roof::before {
-  content: '';
-  position: absolute;
-  top: 6px;
-  left: 6px;
-  width: 74px;
-  height: 30px;
-  background-color: #cbe5ed;
-  border-radius: 10px 20px 0 0;
-  opacity: 0.9;
-}
-
-/* B-pillar */
-.car-roof::after {
-  content: '';
-  position: absolute;
-  top: 6px;
-  left: 40px;
-  width: 8px;
-  height: 30px;
-  background-color: #afe7fa;
-}
-
-.car-body {
-  position: absolute;
-  bottom: 5px;
-  width: 100%;
-  height: 50px;
-  background-color: #6b929f;
-  border-radius: 12px 25px 8px 8px;
-  box-shadow: inset 0 -10px 0 rgba(0, 0, 0, 0.1), 0 8px 15px rgba(0, 0, 0, 0.1);
-  box-sizing: border-box;
-}
-
-/* Headlights / Taillights */
-.car-body::before {
-  content: '';
-  position: absolute;
-  right: 2px;
-  top: 12px;
-  width: 8px;
-  height: 16px;
-  background-color: #fefae0;
-  border-radius: 4px;
-  box-shadow: 20px 0 30px rgba(254, 250, 224, 0.8);
-}
-
-.car-body::after {
-  content: '';
-  position: absolute;
-  left: -2px;
-  top: 10px;
-  width: 6px;
-  height: 14px;
-  background-color: #ff4d4d;
-  border-radius: 3px;
-  box-shadow: -10px 0 20px rgba(255, 77, 77, 0.5);
-}
-
-/* Wheels */
-.car-wheel {
-  position: absolute;
-  bottom: -10px;
-  width: 40px;
-  height: 40px;
-  background-color: #432818;
-  border: 4px solid #fefae0;
-  border-radius: 50%;
-  box-sizing: border-box;
-  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5), 0 5px 10px rgba(0, 0, 0, 0.2);
-}
-
-/* Spoke marker for spinning animation */
-.car-wheel::before {
-  content: '';
-  position: absolute;
-  top: 12px;
-  left: 4px;
-  width: 24px;
-  height: 6px;
-  background-color: #fefae0;
-  border-radius: 3px;
-  opacity: 0.8;
-}
-
-.car-wheel::after {
-  content: '';
-  position: absolute;
-  top: 4px;
-  left: 12px;
-  width: 6px;
-  height: 24px;
-  background-color: #fefae0;
-  border-radius: 3px;
-  opacity: 0.8;
-}
-
-.wheel-left {
-  left: 25px;
-}
-
-.wheel-right {
-  right: 25px;
-}
-
-/* Animations */
-@keyframes float {
-  0% {
-    transform: translateY(0);
+@media (max-width: 760px) {
+  .landing-bar {
+    top: var(--space-2);
+    left: var(--space-2);
+    right: var(--space-2);
+    justify-content: space-between;
   }
 
-  50% {
-    transform: translateY(-8px);
+  .landing-bar nav {
+    display: none;
   }
 
-  100% {
-    transform: translateY(0);
-  }
-}
-
-@keyframes spin {
-  100% {
-    transform: rotate(360deg);
-  }
-}
-
-/* When the car is driving, the wheels spin */
-.car.drive .car-wheel {
-  animation: spin 0.6s linear infinite;
-}
-
-@media (max-width: 700px) {
-  .standalone-logo {
-    top: 16px;
-    left: 16px;
-    width: 84px;
-    height: 84px;
-    border-width: 3px;
+  .landing-city::after {
+    background: linear-gradient(rgb(14 18 24 / 0.84), rgb(14 18 24 / 0.6) 48%, transparent 72%);
   }
 
-  .landing-navbar {
-    left: auto;
-    right: 16px;
-    padding: 0.7rem 1.4rem;
-    transform: none;
+  .landing-story section {
+    align-items: flex-start;
+    padding-top: 92px;
   }
 
-  .landing-navbar-links {
-    gap: 1.4rem;
-    white-space: nowrap;
-  }
-
-  .landing-navbar-links a {
-    font-size: 0.95rem;
-  }
-
-  .pixel-title {
-    font-size: 15vw;
-  }
-
-  .pixel-subtitle {
+  .landing-words p {
     font-size: 1.1rem;
   }
 
-  .sky {
-    flex: none;
-    padding-top: 22vh;
+  .landing-idea {
+    gap: var(--space-2);
   }
 
-  .traffic-light-pole {
-    height: 6vh;
+  .landing-idea li {
+    padding: 10px var(--space-3);
+    font-size: 1rem;
+  }
+
+  .landing-idea strong {
+    font-size: 1.1rem;
+  }
+
+  .landing-page > section {
+    padding-top: 52px;
+  }
+
+  .landing-cards,
+  .landing-results,
+  .landing-reasons,
+  .landing-real,
+  .landing-team {
+    grid-template-columns: 1fr;
+  }
+
+  .landing-team img {
+    width: 92px;
+    height: 92px;
+  }
+
+  .landing-team li {
+    gap: var(--space-4);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.landing) {
+    scroll-behavior: smooth;
   }
 }

@@ -2,7 +2,7 @@ import LiveComparison from '../components/LiveComparison.jsx';
 import PublishedResults from '../components/PublishedResults.jsx';
 import StoryNav from '../components/StoryNav.jsx';
 import benchmark from '../data/benchmark.json';
-import { groupResults, reductionRange } from '../simulation/comparison.js';
+import { groupResults, reductionRange, shortWait } from '../simulation/comparison.js';
 import { seconds } from '../simulation/describe.js';
 import './Analytics.css';
 
@@ -22,7 +22,7 @@ const HEADLINES = [
   },
   {
     title: 'Average ambulance wait',
-    value: seconds(ambulance.ai.avg_wait),
+    value: shortWait(ambulance.ai.avg_wait),
     detail: `Instead of ${seconds(ambulance.fixed.avg_wait)} with a fixed timer`,
   },
 ];
@@ -40,9 +40,9 @@ export default function Analytics() {
 
         <div className="headlines">
           {HEADLINES.map(({ title, value, detail }) => (
-            <div className="card headline" key={title}>
-              <h2>{title}</h2>
+            <div className="headline" key={title}>
               <p className="headline-value">{value}</p>
+              <h2>{title}</h2>
               <p>{detail}</p>
             </div>
           ))}
@@ -65,8 +65,9 @@ export default function Analytics() {
               of its training.
             </li>
             <li>
-              Fixed rules keep it safe: every green lasts at least 5 seconds, a waiting road gets its
-              turn after 40 seconds at most, and an ambulance always goes first.
+              Fixed rules keep it safe and fair: every green lasts at least 5 seconds, a waiting road
+              gets its turn after 40 seconds at most, vehicles that have waited long are let through,
+              and an ambulance always goes first.
             </li>
             <li>
               A simulation is simpler than a real road: there are no pedestrians, right turns or
