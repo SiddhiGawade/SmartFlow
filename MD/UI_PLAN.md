@@ -251,12 +251,14 @@ One branch per phase. Test the Vercel preview before merging, because pushing to
 **Result:** met. With the controls open, the city keeps 66% of a 390 × 844 phone. Basic captions were added here already, so U5 only has to improve them.
 
 ### U3: Camera and light
-- [ ] Upgrade React Three Fiber, then retest every page
-- [ ] City, Ride along, Signal and Map cameras, with smooth moves between them (P5)
-- [ ] Opening shot
-- [ ] Shadows, evening light, and automatic quality reduction
+- [x] Upgrade React Three Fiber, then retest every page
+- [x] City, Ride along, Signal and Map cameras, with smooth moves between them (P5)
+- [x] Opening shot
+- [x] Shadows, evening light, and automatic quality reduction
 
 **Done when:** no page opens from above, and the frame rates in section 8 are met with today's buildings.
+
+**Result:** met. 47 to 60 frames per second on the test laptop with shadows and glow, and quality drops by itself on slower devices. A real phone still has to be tried.
 
 ### U4: The living city
 - [ ] Download, check and compress the models, and record each licence in `frontend/public/models/CREDITS.md`

@@ -105,6 +105,8 @@ export default function Vehicles({ playback }) {
             args={[geometry, material, MAX_PER_MODEL]}
             count={0}
             frustumCulled={false}
+            castShadow
+            receiveShadow
           />
         )),
       )}

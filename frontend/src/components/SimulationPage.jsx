@@ -1,4 +1,4 @@
-import { Component, useState } from 'react';
+import { Component, useCallback, useState } from 'react';
 
 import SimulationScene from '../scene/SimulationScene.jsx';
 import { describeMoment } from '../simulation/captions.js';
@@ -15,8 +15,10 @@ import StoryNav from './StoryNav.jsx';
 import './SimulationPage.css';
 
 const VIEWS = [
-  { value: 'side', label: 'City' },
-  { value: 'top', label: 'Map' },
+  { value: 'city', label: 'City' },
+  { value: 'ride', label: 'Ride' },
+  { value: 'signal', label: 'Signal' },
+  { value: 'map', label: 'Map' },
 ];
 const SPEEDS = [1, 2, 5].map((value) => ({ value, label: `${value}×` }));
 const INTRO_TIME = 5; // simulated seconds
@@ -61,8 +63,9 @@ export default function SimulationPage({
   page, title, intro, map, simulation, junctions = [{ id: 'main' }], roads, amounts, patterns,
   figures, action,
 }) {
-  const [view, setView] = useState({ name: 'side' });
-  const [junction, setJunction] = useState(junctions[Math.floor(junctions.length / 2)].id);
+  const [view, setView] = useState({ name: 'city' });
+  const [junction, setJunction] = useState(junctions.at(-1).id);
+  const ride = useCallback((vehicle) => setView({ name: 'ride', vehicle }), []);
   const phone = useMediaQuery('(max-width: 760px)');
   const { playback, settings, configure, state, status } = simulation;
 
@@ -120,8 +123,10 @@ export default function SimulationPage({
             playback={playback}
             view={view}
             covered={phone ? COVERED_ON_PHONE : COVERED}
-            selected={junction}
+            phone={phone}
+            junction={junction}
             onSelect={setJunction}
+            onRide={ride}
           />
         </SceneErrorBoundary>
       </main>
