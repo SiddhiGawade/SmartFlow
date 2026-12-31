@@ -110,22 +110,33 @@ SmartFlow/
 
 ### Prerequisites
 
-- **Python 3.9+** and **pip**
-- **Node.js 18+** and **npm**
+- **Python 3.12** and **pip**
+- **Node.js 20.19+ or 22.12+** and **npm** (24 recommended, see `.nvmrc`)
 
 ### Backend
 
 ```bash
 cd backend
+python -m venv venv
+venv\Scripts\activate          # macOS/Linux: source venv/bin/activate
 pip install -r requirements.txt
 uvicorn main:app --reload --port 8000
+```
+
+Check it is running at **http://localhost:8000/health**. API docs are at `/docs`.
+
+To run the tests:
+
+```bash
+pip install -r requirements-dev.txt
+pytest
 ```
 
 ### Frontend
 
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
