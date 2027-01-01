@@ -6,7 +6,6 @@ import CameraRig from './CameraRig.jsx';
 import City from './city/City.jsx';
 import Daylight from './Daylight.jsx';
 import { CameraCounts, CrossingNames, LabelMover } from './Labels.jsx';
-import People from './People.jsx';
 import { useQuality } from './quality.js';
 import SignalCameras from './SignalCameras.jsx';
 import Signals from './Signals.jsx';
@@ -32,7 +31,7 @@ function Player({ playback }) {
 function SimulationScene({
   map, playback, phone, view, covered, junction, time, cameras, onSelect, onRide,
 }) {
-  const [{ sharpness, shadows, shadowSize, people, cars, effects }, onSlow] = useQuality(phone);
+  const [{ sharpness, shadows, shadowSize, cars, effects }, onSlow] = useQuality(phone);
   const labels = useRef(null);
 
   return (
@@ -71,7 +70,6 @@ function SimulationScene({
           />
         )}
         <City map={map} cars={cars} />
-        {people > 0 && <People map={map} playback={playback} count={people} />}
         <Suspense fallback={null}>
           <Vehicles playback={playback} />
         </Suspense>

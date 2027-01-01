@@ -6,7 +6,6 @@ import { MAPS } from '../simulation/roads.js';
 import City from './city/City.jsx';
 import Daylight from './Daylight.jsx';
 import { DemoTraffic } from './demoTraffic.js';
-import People from './People.jsx';
 import { useQuality } from './quality.js';
 import SignalCameras from './SignalCameras.jsx';
 import Signals from './Signals.jsx';
@@ -102,7 +101,6 @@ export default function LandingScene({ scroll, smart, active, phone, onReady }) 
       <Signals map={MAP} playback={traffic} />
       {smart && <SignalCameras map={MAP} playback={traffic} junction="main" labels={NO_LABELS} />}
       <City map={MAP} cars={quality.cars} />
-      {quality.people > 0 && <People map={MAP} playback={traffic} count={quality.people} />}
       <Suspense fallback={null}>
         <Vehicles playback={traffic} />
         <Ready onReady={onReady} />

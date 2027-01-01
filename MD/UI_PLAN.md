@@ -49,7 +49,7 @@ What we borrow from games like GTA is the *feeling*, not the realism:
 
 - the camera starts low, among the cars, instead of straight above
 - you can click any car and ride behind it
-- the city has districts, people, street lights, and day and night
+- the city has districts, street lights, and day and night
 - the controls sit at the edges of the screen, so the city stays the main thing
 
 Realistic GTA-style graphics are not the target. They need a large art team and would not run on a phone. A consistent stylised city looks better than half-finished realism.
@@ -188,7 +188,6 @@ Example captions:
 | **Streets** | Kerbs, street lights, bus stops, signs, parked cars, and signals on arms over the road |
 | **Signal cameras** | A 3D camera on a pole at every signal, with a blinking light and a soft blue beam over the road. Vehicles in the beam get a thin frame, and a label shows the count. Not on the Problem page, which has a fixed timer |
 | **Vehicles** | Several car models, vans, trucks and buses, with turning wheels, brake lights and headlights |
-| **People** | Walk on pavements only. They never cross the road, because the simulation does not include pedestrians |
 | **Light** | Day, evening and night, with lit windows and headlights at night. Evening is the default |
 | **Fuller start** | Begin with more traffic already on the road |
 
@@ -260,9 +259,9 @@ One branch per phase. Test the Vercel preview before merging, because pushing to
 **Result:** met. 47 to 60 frames per second on the test laptop with shadows and glow, and quality drops by itself on slower devices. A real phone still has to be tried.
 
 ### U4: The living city
-- [x] Buildings, streets, trees and people made in code from simple shapes. Nothing was downloaded, so there are no new licences
+- [x] Buildings, streets and trees made in code from simple shapes. Nothing was downloaded, so there are no new licences
 - [x] Signal cameras with beam, vehicle frames and counts (not on the Problem page)
-- [x] Districts, streets, signals on arms and people (P6)
+- [x] Districts, streets and signals on arms (P6). People were added, then removed on 1 January 2027
 - [x] Turning wheels on the car model, brake lights, headlights, and an auto-rickshaw
 - [x] Day, evening and night, under Camera
 - [x] Fuller start: 2.5 times the normal traffic on the road when a run begins. The published results are not affected

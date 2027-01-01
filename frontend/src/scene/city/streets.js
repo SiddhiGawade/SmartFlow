@@ -7,7 +7,7 @@ import { CORNER, DEPTH, EDGE, beside, inside, randomFrom } from './plan.js';
 
 const FAR = 1100; // metres; hidden by the haze
 const KERB = 0.18;
-// Metres from the kerb. People walk between the two
+// Metres from the kerb
 const BY_THE_ROAD = 0.35;
 const BY_THE_PLOTS = 2.65;
 const GROUND = { homes: '#8fbf6a', shops: '#cbbfae', offices: '#bfc3bd', park: '#79b357' };
