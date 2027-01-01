@@ -30,14 +30,6 @@ export function describeMoment(state, junction, roads) {
     return say('The ambulance is through. Normal traffic continues.');
   }
 
-  if (now.choice && now.reason.startsWith('ai ')) {
-    const { seconds: extra, here, other: there } = now.choice;
-    return say(
-      extra
-        ? `The AI saw ${here} on ${road} and ${there} on ${other}, and added ${extra} seconds.`
-        : `The AI saw ${here} on ${road} and ${there} on ${other}. ${capital(other)} goes next.`,
-    );
-  }
   if (now.phase_state !== 'green') {
     return now.reason === 'this road is clear'
       ? say(`${road} is clear, so ${other} goes next.`)
@@ -46,8 +38,6 @@ export function describeMoment(state, junction, roads) {
   switch (now.reason) {
     case 'other road is empty':
       return say(`Nobody is waiting on ${other}, so ${road} stays green.`);
-    case 'a vehicle here has waited long':
-      return say(`Someone on ${road} has already waited long, so it stays green.`);
     case 'vehicles still arriving':
       return say(`Vehicles are still coming on ${road}, so it stays green.`);
     default:

@@ -6,17 +6,17 @@ Traditional traffic signals use **fixed timers** — every direction gets the sa
 
 ## ✅ The Solution
 
-**SmartFlow** is a simulated city whose signals **react to the vehicles that are actually there**. Simulated cameras count the vehicles on every road, a small trained AI decides how long a green lasts, and fixed rules keep it safe and fair. In simulation this cuts average waiting time by **26% to 91%** compared with a 30-second fixed timer, depending on traffic.
+**SmartFlow** is a simulated city whose signals **react to the vehicles that are actually there**. Simulated cameras watch every road, and simple rules decide how long a green lasts. In simulation this cuts average waiting time by **23% to 90%** compared with a 30-second fixed timer, depending on traffic.
 
 ---
 
 ## 🎯 What It Does
 
 - Simulates a **4-way intersection** with vehicles spawning, moving, and queuing at signals
-- A **trained AI** chooses between ending a green and adding 2, 5 or 10 seconds, based only on what the cameras see (60 m)
+- **Simple rules** end a green when its road is clear and someone is coming on the other one, based only on what the cameras see (60 m)
 - The cameras are part of the simulation: they get their counts from it, and **no video is analysed**. On a real road, computer vision would do the counting
 - A **highway with three crossings**, and **ambulance priority** at a junction
-- Supports **AI vs Fixed-Timer comparison** — run both on the same traffic, live, on the Analytics page
+- Supports **Smart Signal vs Fixed-Timer comparison** — run both on the same traffic, live, on the Analytics page
 - **Starvation prevention**: a road with waiting vehicles is held for at most 40 seconds before the signal starts to change
 - Real-time **3D view** with live figures, all coming from the same backend simulation
 
@@ -37,8 +37,8 @@ Traditional traffic signals use **fixed timers** — every direction gets the sa
 │                    ▼                                  │
 │            Backend (FastAPI - Python)                 │
 │  ┌────────────────────────────────────────────────┐  │
-│  │  Simulation Engine  │  AI Decision Module      │  │
-│  │  (vehicles, roads,  │  (trained AI + rules)    │  │
+│  │  Simulation Engine  │  Signal Decision Module  │  │
+│  │  (vehicles, roads,  │  (adaptive rules)        │  │
 │  │   signals, clock)   │                          │  │
 │  └────────────────────────────────────────────────┘  │
 └──────────────────────────────────────────────────────┘
@@ -52,9 +52,9 @@ Traditional traffic signals use **fixed timers** — every direction gets the sa
 |---|---|---|
 | **Frontend** | React (Vite) | Fast dev, component-based UI |
 | **3D Rendering** | React Three Fiber (three.js) | 3D roads and vehicles |
-| **Backend** | FastAPI (Python) | Async, perfect for AI + simulation |
+| **Backend** | FastAPI (Python) | Async, a good fit for live simulations |
 | **Real-time** | WebSocket | Sends the simulation state to the browser about 10 times a second |
-| **AI** | Small neural network, run in pure Python | Light enough for a free server |
+| **Signal logic** | Adaptive rules in pure Python | Fast, free to run and easy to explain |
 | **Training** | NumPy | Runs on a laptop, see `training/` |
 
 ---
@@ -63,13 +63,13 @@ Traditional traffic signals use **fixed timers** — every direction gets the sa
 
 | Mode | Approach | Description |
 |---|---|---|
-| **`ai`** (default) | Neural network inside fixed rules | Chooses when a green ends. It learned in the simulation by trying green times and seeing how long vehicles waited. |
-| **`adaptive`** | Rules only | Ends a green when its road is clear and someone is waiting on the other. Takes over if the AI cannot be used. |
+| **`adaptive`** (default, used by the website) | Simple rules | Ends a green when its road is clear and someone is coming on the other. |
 | **`fixed`** | Fixed timer | 30 s for each direction, whatever the traffic. The baseline for comparison. |
+| **`ai`** (not used by the website) | Neural network inside fixed rules | Chooses when a green ends. It learned in the simulation by trying green times and seeing how long vehicles waited. |
 
-Fixed rules always apply: a green lasts at least 5 s, a green nobody is using ends when someone waits on the other road, a vehicle that has already waited 20 s is let through before the green ends, a waiting road gets its turn after 40 s at most, and an ambulance gets the next green.
+With the adaptive rules, a green lasts at least 5 s, a green nobody is using ends when someone comes on the other road, a waiting road gets its turn after 40 s at most, and an ambulance gets the next green.
 
-In simulation the AI cuts average waiting time by 26% to 91% at one junction, and by 29% to 64% on the highway, compared with the fixed timer, depending on traffic. See [the full results](MD/AI_PLAN.md#results), or reproduce them:
+In simulation they cut average waiting time by 23% to 90% at one junction, and by 24% to 62% on the highway, compared with the fixed timer, depending on traffic. The trained AI does only slightly better, so the website uses the simpler rules. See [the comparison](MD/AI_PLAN.md#update-1-january-2027-the-website-uses-the-rules), or reproduce it:
 
 ```bash
 cd backend
@@ -92,13 +92,13 @@ python training/train.py highway
 SmartFlow/
 ├── backend/
 │   ├── main.py                  # FastAPI entry point
-│   ├── benchmark.py             # AI, rules and fixed timer compared
+│   ├── benchmark.py             # Rules, AI and fixed timer compared
 │   ├── tests/                   # Automated tests
 │   ├── simulation/
 │   │   ├── engine.py            # Simulation loop, shared by all stages
 │   │   ├── stage1.py            # Single intersection
 │   │   ├── stage2.py            # Highway with service roads
-│   │   ├── comparison.py        # Fixed timer and AI, side by side
+│   │   ├── comparison.py        # Fixed timer and rules, side by side
 │   │   ├── road.py              # Lanes, turns & merging
 │   │   ├── vehicle.py           # Vehicle movement
 │   │   ├── camera.py            # What each camera sees
@@ -106,10 +106,10 @@ SmartFlow/
 │   │   └── spawner.py           # Vehicle spawner
 │   ├── ai/
 │   │   ├── base.py              # Controller interface
-│   │   ├── smart.py             # The AI and the fixed rules around it
+│   │   ├── smart.py             # The AI, kept for comparison
 │   │   ├── network.py           # Runs the trained neural network
 │   │   ├── models/              # The trained networks
-│   │   ├── adaptive.py          # Rules only, the backup
+│   │   ├── adaptive.py          # The rules the website uses
 │   │   └── fixed_timer.py       # Baseline fixed-timer controller
 │   └── api/
 │       ├── routes.py            # Endpoints
@@ -194,7 +194,7 @@ Every WebSocket connection gets its own private simulation, which ends when the 
 |---|---|
 | `WS /ws/stage1` | Single 4-way intersection (also used by the Problem and Ambulance pages) |
 | `WS /ws/stage2` | Highway with three service-road crossings |
-| `WS /ws/compare` | Fixed timer and AI signal side by side, on identical traffic |
+| `WS /ws/compare` | Fixed timer and smart signal side by side, on identical traffic |
 | `GET /health` | Server status |
 
 On Render the server accepts connections only from the live site and its Vercel previews. If the site moves to a new address, update `backend/api/origins.py`.
@@ -202,7 +202,7 @@ On Render the server accepts connections only from the live site and its Vercel 
 Control it by sending JSON:
 
 ```json
-{"action": "start", "settings": {"ai_mode": "ai", "spawn_rate": 0.12}}
+{"action": "start", "settings": {"ai_mode": "adaptive", "spawn_rate": 0.12}}
 ```
 
 | Action | Effect |
@@ -214,7 +214,7 @@ Control it by sending JSON:
 
 | Setting | Values |
 |---|---|
-| `ai_mode` | `ai`, `adaptive` or `fixed` |
+| `ai_mode` | `adaptive`, `fixed` or `ai` |
 | `traffic` | `balanced`, `east_west_heavy` or `north_south_heavy` (Stage 1) |
 | `spawn_rate` | Vehicles per second on a normal lane, 0 to 0.5 |
 | `speed_multiplier` | 0.25 to 5 (up to 20 for the comparison) |
@@ -229,7 +229,7 @@ The server answers with a `layout` message, then about ten `state` messages per 
 
 | Metric | Target |
 |---|---|
-| AI reduces avg wait time vs fixed-timer | **≥ 25% reduction** |
+| Smart signal reduces avg wait time vs fixed-timer | **≥ 25% reduction** |
 | Smooth simulation rendering | **60 FPS (< 16ms/frame)** |
 | Handles 200+ vehicles on screen | **No lag** |
 | No lane starved indefinitely | **Longest wait under 90 s** at the benchmarked loads |

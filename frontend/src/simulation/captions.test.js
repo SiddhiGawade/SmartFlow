@@ -48,16 +48,14 @@ describe('describeMoment', () => {
     assert.equal(text, 'North-South is clear, so East-West goes next.');
   });
 
-  it('tells what the AI saw and chose', () => {
-    const more = { reason: 'ai gave more time', choice: { seconds: 5, here: 6, other: 1 } };
+  it('explains why a signal stays green', () => {
     assert.equal(
-      moment(more, { ai_mode: 'ai' }).text,
-      'The AI saw 6 on North-South and 1 on East-West, and added 5 seconds.',
+      moment({ reason: 'vehicles still arriving' }).text,
+      'Vehicles are still coming on North-South, so it stays green.',
     );
-    const end = { reason: 'ai chose the other road', choice: { seconds: 0, here: 1, other: 4 } };
     assert.equal(
-      moment({ ...end, phase_state: 'yellow' }, { ai_mode: 'ai' }).text,
-      'The AI saw 1 on North-South and 4 on East-West. East-West goes next.',
+      moment({ reason: 'other road is empty' }).text,
+      'Nobody is waiting on East-West, so North-South stays green.',
     );
   });
 

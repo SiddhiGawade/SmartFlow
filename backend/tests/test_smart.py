@@ -88,10 +88,11 @@ def test_a_missing_model_does_not_stop_the_site():
     assert load_policy("no such model") is None
 
 
+@pytest.mark.parametrize("mode", ["adaptive", "ai"])
 @pytest.mark.parametrize("make", STAGES)
-def test_the_ai_only_knows_what_the_cameras_see(make):
-    """Moving a vehicle that is out of sight must not change what the AI is told."""
-    engine = make("ai", seed=6)
+def test_the_signal_only_knows_what_the_cameras_see(make, mode):
+    """The counts on the screen must be the ones behind the decision."""
+    engine = make(mode, seed=6)
     checked = 0
     for _ in steps(engine, 200):
         for junction in engine.intersections.values():

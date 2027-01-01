@@ -9,8 +9,6 @@ const decide = (values) =>
     {
       phase: 0,
       phase_state: 'green',
-      reason: 'ai gave more time',
-      choice: { seconds: 5, here: 6, other: 1 },
       emergency: null,
       seen: { north: 4, south: 2, east: 1, west: 0 },
       ...values,
@@ -24,8 +22,7 @@ describe('describeDecision', () => {
   });
 
   it('says what happens to the green', () => {
-    assert.equal(decide({}).decision, '5 s more for North-South');
-    assert.equal(decide({ reason: 'other road is empty' }).decision, 'Keep North-South green');
+    assert.equal(decide({}).decision, 'Keep North-South green');
     assert.equal(decide({ phase_state: 'yellow' }).decision, 'East-West goes next');
     assert.equal(decide({ emergency: 'east' }).decision, 'Ambulance first');
   });

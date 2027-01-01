@@ -33,9 +33,9 @@ export function describeSignal(intersection, roads, aiMode) {
     : { colour: 'red', short: 'Changing over', timer };
 }
 
-/** What the AI chose, in a few words, and the vehicles its cameras see on both roads. */
+/** What the smart signal does, in a few words, and the vehicles its cameras see on both roads. */
 export function describeDecision(intersection, roads) {
-  const { phase, phase_state: phaseState, reason, choice, emergency } = intersection;
+  const { phase, phase_state: phaseState, emergency } = intersection;
   const here = roads[phase].name;
   const other = roads[1 - phase].name;
   const seen = roads
@@ -46,6 +46,5 @@ export function describeDecision(intersection, roads) {
   let decision = `Keep ${here} green`;
   if (emergency) decision = 'Ambulance first';
   else if (phaseState !== 'green') decision = `${other} goes next`;
-  else if (choice && reason.startsWith('ai ')) decision = `${choice.seconds} s more for ${here}`;
   return { seen, decision };
 }

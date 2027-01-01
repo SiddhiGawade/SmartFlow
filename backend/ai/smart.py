@@ -1,6 +1,9 @@
 """
 Smart controller: a trained AI chooses the green time, with fixed rules around it.
 
+The website does not use it: the simple rules in ai/adaptive.py do almost as well. It is
+kept for comparison, and runs with ai_mode="ai".
+
 When a green has lasted its minimum, and again each time the granted seconds run out, a
 small neural network looks at what the cameras see and chooses between ending the green
 and adding 2, 5 or 10 seconds. It learned this by trying the choices in the simulation and
@@ -19,11 +22,10 @@ import math
 from functools import lru_cache
 from typing import Callable, List, Optional, Sequence, Tuple
 
-from ai.adaptive import STAGE1_RULES, AdaptiveController, PhaseRules
+from ai.adaptive import SIGHT, STAGE1_RULES, AdaptiveController, PhaseRules
 from ai.base import Decision, Picture, SignalController, SignalView
 from ai.network import Network
 
-SIGHT = 60.0                # metres; the range of the cameras
 OPTIONS = (0, 2, 5, 10)     # seconds to add; 0 ends the green
 LONG_WAIT = 20.0            # seconds after which a vehicle is let through first
 

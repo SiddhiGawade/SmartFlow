@@ -14,7 +14,7 @@ class Settings(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    ai_mode: AiMode = "ai"
+    ai_mode: AiMode = "adaptive"
     traffic: Traffic = "balanced"
     spawn_rate: float = Field(0.12, ge=0, le=0.5)
     speed_multiplier: float = Field(1.0, ge=0.25, le=20)

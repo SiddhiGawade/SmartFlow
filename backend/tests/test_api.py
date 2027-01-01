@@ -162,8 +162,16 @@ def test_comparison_uses_the_same_traffic(client):
     with connect(client, "/ws/compare") as ws:
         send(ws, "start", seed=1, speed_multiplier=20)
         state = next_state(ws, lambda s: s["time"] >= 30)
-        fixed, ai = state["results"]["fixed"], state["results"]["ai"]
-        assert fixed["spawned"] == ai["spawned"] > 0
+        fixed, adaptive = state["results"]["fixed"], state["results"]["adaptive"]
+        assert fixed["spawned"] == adaptive["spawned"] > 0
+
+
+def test_the_ai_is_only_used_when_asked_for(client):
+    with connect(client) as ws:
+        send(ws, "start")
+        assert next_state(ws, lambda s: s["time"] > 0)["ai_mode"] == "adaptive"
+        send(ws, "configure", ai_mode="ai")
+        assert next_state(ws, lambda s: s["ai_mode"] == "ai")
 
 
 @pytest.mark.parametrize("origin, allowed", [
