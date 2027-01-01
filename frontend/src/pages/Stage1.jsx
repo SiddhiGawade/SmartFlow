@@ -8,7 +8,7 @@ const OPTIONS = {
   map: MAPS.stage1,
   // The same traffic as on the Problem page, so the two can be compared
   initialSettings: {
-    ai_mode: 'ai',
+    ai_mode: 'adaptive',
     traffic: 'north_south_heavy',
     spawn_rate: 0.1,
     speed_multiplier: 1,
@@ -30,7 +30,7 @@ export default function Stage1() {
     <SimulationPage
       page="stage1"
       title="A smart signal"
-      intro="Same roads, same traffic. Now cameras count the vehicles, and an AI decides."
+      intro="Same roads, same traffic. Now cameras count the vehicles, and the signal responds."
       map={MAPS.stage1}
       simulation={simulation}
       roads={ROADS}

@@ -19,13 +19,13 @@ const { ambulance } = benchmark;
 const IDEA = [
   ['See', 'A camera on every signal watches its road.'],
   ['Count', 'It counts the vehicles, up to 60 metres away.'],
-  ['Decide', 'A trained AI chooses who goes next, and for how long.'],
+  ['Decide', 'Simple rules choose who goes next, and for how long.'],
   ['Go', 'The light changes, and a green nobody is using ends early.'],
 ];
 
 const TRY = [
   { path: '/problem', picture: 'problem', name: 'The problem', text: 'A fixed timer that cannot see the road.' },
-  { path: '/stage1', picture: 'stage1', name: 'One smart junction', text: 'The same traffic, with cameras and the AI.' },
+  { path: '/stage1', picture: 'stage1', name: 'One smart junction', text: 'The same traffic, with cameras and a smart signal.' },
   { path: '/stage2', picture: 'stage2', name: 'A highway', text: 'Three crossings, each with its own decisions.' },
   { path: '/ambulance', picture: 'ambulance', name: 'Ambulance priority', text: 'Send an ambulance and watch its road clear.' },
 ];
@@ -42,7 +42,7 @@ const RESULTS = [
     note: 'With three crossings, from light to heavy traffic.',
   },
   {
-    value: shortWait(ambulance.ai.avg_wait),
+    value: shortWait(ambulance.adaptive.avg_wait),
     name: 'average ambulance wait',
     note: `Instead of ${seconds(ambulance.fixed.avg_wait)} with a fixed timer.`,
   },
@@ -156,7 +156,7 @@ export default function Landing() {
             <div className="landing-words">
               <h1>Traffic lights that look before they change.</h1>
               <p>
-                A simulated city where cameras watch the roads and an AI decides who goes next,
+                A simulated city where cameras watch the roads and the lights follow the traffic,
                 instead of a fixed timer.
               </p>
               <div className="landing-buttons">
@@ -250,7 +250,7 @@ export default function Landing() {
               <h3>Real</h3>
               <p>
                 The traffic model, in which every vehicle speeds up, brakes and keeps its distance. The
-                AI, which was trained in that simulation. The measured results.
+                rules that choose the green light. The measured results.
               </p>
             </div>
             <div>

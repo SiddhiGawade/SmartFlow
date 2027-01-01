@@ -1,14 +1,17 @@
 """
 Adaptive controller: ends a green based on the traffic that is actually there.
 
-This is a rule-based method, known in traffic engineering as actuated control.
-It is not machine learning.
+This is the controller the website uses. It is a rule-based method, known in traffic
+engineering as actuated control. It is not machine learning.
 """
 
 from dataclasses import dataclass
 from typing import Optional, Tuple
 
 from ai.base import Decision, SignalController, SignalView
+
+
+SIGHT = 60.0  # metres before the stop line; the range of the cameras
 
 
 @dataclass(frozen=True)
@@ -40,6 +43,7 @@ class AdaptiveController(SignalController):
     """
 
     emergency_priority = True
+    sight = SIGHT
 
     def __init__(self, rules: Tuple[PhaseRules, PhaseRules] = STAGE1_RULES):
         self.rules = rules

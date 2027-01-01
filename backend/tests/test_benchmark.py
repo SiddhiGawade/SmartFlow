@@ -1,4 +1,4 @@
-"""The project's main claim: the AI signal reduces waiting."""
+"""The project's main claim: the adaptive rules reduce waiting. The AI, kept for comparison, must too."""
 
 import json
 from concurrent.futures import ProcessPoolExecutor
@@ -7,7 +7,8 @@ from statistics import mean
 import pytest
 
 from benchmark import (
-    AMBULANCE_SCENARIO, OUTPUT, SCENARIOS, SEEDS as ALL_SEEDS, STANDARD_TIMER, run_job, summarise,
+    AMBULANCE_SCENARIO, OUTPUT, SCENARIOS, SEEDS as ALL_SEEDS, SMART, STANDARD_TIMER, run_job,
+    summarise,
 )
 
 pytestmark = pytest.mark.xdist_group("benchmark")
@@ -33,32 +34,34 @@ def results():
     jobs = [
         (controller, scenario, seed, MINUTES)
         for scenario in SCENARIOS
-        for controller in ("ai", STANDARD_TIMER[scenario.stage])
+        for controller in (*SMART, STANDARD_TIMER[scenario.stage])
         for seed in SEEDS
     ]
     with ProcessPoolExecutor(4) as pool:
         return dict(zip(jobs, pool.map(run_job, jobs)))
 
 
+@pytest.mark.parametrize("mode", SMART)
 @pytest.mark.parametrize("scenario", SCENARIOS, ids=lambda s: f"{s.stage}-{s.traffic}-{s.rate}")
-def test_ai_beats_the_standard_timer(results, scenario):
+def test_beats_the_standard_timer(results, scenario, mode):
     def runs(controller):
         return [results[controller, scenario, seed, MINUTES][0] for seed in SEEDS]
 
-    ai = mean(r.avg_wait for r in runs("ai"))
+    smart = mean(r.avg_wait for r in runs(mode))
     fixed = mean(r.avg_wait for r in runs(STANDARD_TIMER[scenario.stage]))
     key = (scenario.stage, scenario.traffic, scenario.rate)
-    assert ai <= ALLOWED.get(key, 0.75) * fixed
+    assert smart <= ALLOWED.get(key, 0.75) * fixed
     limit = LONGEST_WAIT_EXCEPTIONS.get(key, LONGEST_WAIT_LIMIT)
-    assert max(r.longest_wait for r in runs("ai")) <= limit
+    assert max(r.longest_wait for r in runs(mode)) <= limit
 
 
-def test_published_results_match_the_code():
+@pytest.mark.parametrize("mode", SMART)
+def test_published_results_match_the_code(mode):
     """If this fails, run `python benchmark.py` to refresh the Analytics page's numbers."""
     published = json.loads(OUTPUT.read_text(encoding="utf-8"))
     scenario = SCENARIOS[1]
     row = published["scenarios"][1]
-    jobs = [(c, s, seed) for c, s in (("ai", scenario), ("ai", AMBULANCE_SCENARIO))
+    jobs = [(c, s, seed) for c, s in ((mode, scenario), (mode, AMBULANCE_SCENARIO))
             for seed in ALL_SEEDS]
     with ProcessPoolExecutor(4) as pool:
         runs = list(pool.map(run_job, jobs))
@@ -66,6 +69,6 @@ def test_published_results_match_the_code():
     traffic = summarise([r[0] for r in runs[:split]])
     ambulances = summarise([r[1] for r in runs[split:]])
     # Not exact: operating systems round some calculations differently
-    assert traffic["avg_wait"] == pytest.approx(row["ai"]["avg_wait"], rel=0.05)
+    assert traffic["avg_wait"] == pytest.approx(row[mode]["avg_wait"], rel=0.05)
     assert ambulances["avg_wait"] == pytest.approx(
-        published["ambulance"]["ai"]["avg_wait"], abs=0.2)
+        published["ambulance"][mode]["avg_wait"], abs=0.2)

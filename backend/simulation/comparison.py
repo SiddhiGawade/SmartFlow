@@ -1,5 +1,5 @@
 """
-Fixed timer against the AI, side by side on identical traffic.
+Fixed timer against the adaptive rules, side by side on identical traffic.
 """
 
 import random
@@ -9,7 +9,7 @@ from typing import Any, Dict, Optional
 from simulation.engine import SimulationConfig, stats_state
 from simulation.stage1 import Stage1Engine
 
-MODES = ("fixed", "ai")
+MODES = ("fixed", "adaptive")
 
 
 class Comparison:

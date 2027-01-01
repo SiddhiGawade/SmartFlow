@@ -1,5 +1,5 @@
 """
-Compare the AI and the adaptive rules with fixed timers on identical traffic.
+Compare the adaptive rules and the AI with fixed timers on identical traffic.
 
     python benchmark.py
 
@@ -35,8 +35,8 @@ TUNING_SEEDS = (101, 102)       # picks "best fixed" on different traffic from t
 TUNING_MINUTES = 8
 GREEN_OPTIONS = (10, 15, 20, 30, 45, 60)
 
-Controller = Union[str, Tuple[float, float]]  # "ai", "adaptive", or fixed green times
-SMART = ("ai", "adaptive")
+Controller = Union[str, Tuple[float, float]]  # "adaptive", "ai", or fixed green times
+SMART = ("adaptive", "ai")
 
 
 def timings_to_try(scenario: "Scenario"):
@@ -154,18 +154,17 @@ def print_report(report: dict):
     print(f"Average wait in seconds (longest wait). "
           f"{report['runs']} runs of {report['minutes']} minutes each.\n")
     print(f"{'scenario':32}{'standard timer':>16}{'best fixed timer':>28}{'adaptive':>12}"
-          f"{'AI':>12}{'vs standard':>13}{'vs rules':>10}")
+          f"{'vs standard':>13}{'AI':>12}{'vs rules':>10}")
     for row in report["scenarios"]:
-        wait = row["ai"]["avg_wait"]
+        wait = row["adaptive"]["avg_wait"]
         greens = "{:.0f}/{:.0f} s".format(*row["best_fixed"]["greens"])
         print(f"{row['stage'] + ' ' + row['traffic']:26}{row['rate']:6.2f}"
               f"{cell(row['fixed']):>16}{cell(row['best_fixed']):>18}{greens:>10}"
-              f"{cell(row['adaptive']):>12}{cell(row['ai']):>12}"
-              f"{wait / row['fixed']['avg_wait'] - 1:>13.0%}"
-              f"{wait / row['adaptive']['avg_wait'] - 1:>10.0%}")
+              f"{cell(row['adaptive']):>12}{wait / row['fixed']['avg_wait'] - 1:>13.0%}"
+              f"{cell(row['ai']):>12}{row['ai']['avg_wait'] / wait - 1:>10.0%}")
     ambulance = report["ambulance"]
     print(f"\nAmbulances: {cell(ambulance['fixed'])} with the fixed timer, "
-          f"{cell(ambulance['ai'])} with priority")
+          f"{cell(ambulance['adaptive'])} with priority")
 
 
 if __name__ == "__main__":

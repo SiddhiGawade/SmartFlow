@@ -15,7 +15,8 @@ from simulation.vehicle import AMBULANCE, Vehicle
 AMBULANCE_SPEED = 60 / 3.6  # m/s
 PREFILL_DENSITY = 2.5  # traffic at the start of a run, compared with the rate that follows
 
-# "ai" is the trained model, "adaptive" the hand-written rules, "fixed" a timer
+# "adaptive" is the simple rules the website uses, "fixed" a timer, and "ai" a trained model
+# that is kept for comparison
 AiMode = Literal["ai", "adaptive", "fixed"]
 Traffic = Literal["balanced", "east_west_heavy", "north_south_heavy"]
 
@@ -24,7 +25,7 @@ Traffic = Literal["balanced", "east_west_heavy", "north_south_heavy"]
 class SimulationConfig:
     """Settings for one simulation run."""
 
-    ai_mode: AiMode = "ai"
+    ai_mode: AiMode = "adaptive"
     traffic: Traffic = "balanced"               # Stage 1 only
     spawn_rate: float = 0.12                    # vehicles per second on a normal lane
     speed_multiplier: float = 1.0               # 2.0 = twice real time

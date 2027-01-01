@@ -2,6 +2,30 @@
 
 Written 31 Dec 2026, and corrected the same day: **the website does not run computer vision.** This is part 2 of 2. Part 1 is [UI_PLAN.md](UI_PLAN.md).
 
+## Update, 1 January 2027: the website uses the rules
+
+Visitors told us that AI is more than this task needs. We checked, and agreed: the website now uses the simple rules in [`adaptive.py`](../backend/ai/adaptive.py). The trained AI stays in this repository for comparison (`ai_mode: "ai"`), and the website as it was with the AI is on the branch `website-v1`.
+
+The rules are the same as before, but they now see only the 60 m that the cameras cover. That makes them fit what the website shows, and brings them close to the AI. Average wait in seconds, with the longest single wait in brackets:
+
+| Traffic | Fixed timer | Rules, 60 m | AI |
+|---|---|---|---|
+| Junction, equal, light | 9.7 (39) | 2.4 (23) | 2.3 (25) |
+| Junction, equal, normal | 12.0 (56) | 5.1 (38) | 5.1 (33) |
+| Junction, equal, heavy | 17.2 (75) | 13.3 (62) | 12.8 (66) |
+| Junction, one busy road, light | 10.8 (43) | 1.7 (39) | 1.7 (29) |
+| Junction, one busy road, normal | 21.1 (137) | 3.3 (42) | 3.2 (44) |
+| Junction, one busy road, heavy | 99.6 (334) | 9.6 (70) | 9.3 (76) |
+| Highway, light | 12.8 (54) | 4.9 (37) | 4.6 (34) |
+| Highway, normal | 15.1 (71) | 8.0 (66) | 7.9 (47) |
+| Highway, heavy | 20.1 (96) | 15.2 (130) | 14.3 (107) |
+
+The AI also needs 4% to 7% more server time, and every decision of the rules has a reason that can be explained. What we give up: on a nearly full highway the AI is still better, both on average and for the longest wait.
+
+Do not call the signal on the website "AI". Call it a "smart signal". The rest of this plan describes the AI version.
+
+---
+
 **Goal:** show, like a game, how a city could work if its signals had cameras and an AI choosing the green time.
 
 ---

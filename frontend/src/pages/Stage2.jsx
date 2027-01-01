@@ -6,7 +6,7 @@ import { useSimulation } from '../simulation/useSimulation.js';
 
 const OPTIONS = {
   map: MAPS.stage2,
-  initialSettings: { ai_mode: 'ai', spawn_rate: 0.15, speed_multiplier: 1 },
+  initialSettings: { ai_mode: 'adaptive', spawn_rate: 0.15, speed_multiplier: 1 },
 };
 
 const JUNCTIONS = Object.keys(MAPS.stage2.junctions).map((id, i) => ({ id, name: `${i + 1}` }));
@@ -19,7 +19,7 @@ export default function Stage2() {
     <SimulationPage
       page="stage2"
       title="A smart highway"
-      intro="Three crossings on one highway. The AI decides at each one."
+      intro="Three crossings on one highway. Each signal decides for itself."
       map={MAPS.stage2}
       simulation={simulation}
       junctions={JUNCTIONS}

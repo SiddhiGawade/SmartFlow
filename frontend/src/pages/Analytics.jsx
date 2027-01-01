@@ -22,7 +22,7 @@ const HEADLINES = [
   },
   {
     title: 'Average ambulance wait',
-    value: shortWait(ambulance.ai.avg_wait),
+    value: shortWait(ambulance.adaptive.avg_wait),
     detail: `Instead of ${seconds(ambulance.fixed.avg_wait)} with a fixed timer`,
   },
 ];
@@ -35,7 +35,7 @@ export default function Analytics() {
       <main className="analytics-content">
         <header className="analytics-header">
           <h1>Does it work?</h1>
-          <p>The AI signal compared with a fixed timer. All figures come from simulations.</p>
+          <p>The smart signal compared with a fixed timer. All figures come from simulations.</p>
         </header>
 
         <div className="headlines">
@@ -60,14 +60,13 @@ export default function Analytics() {
               gives the highway 35 seconds and the service road 15.
             </li>
             <li>
-              The AI is a small neural network. It learned in the simulation by trying different
-              green times and seeing how long vehicles waited. The traffic measured here was not part
-              of its training.
+              The smart signal follows simple rules. It keeps a green while vehicles are still
+              arriving, and changes when that road is clear and someone is coming on the other one.
+              It knows only what its cameras see: the last 60 metres before the signal.
             </li>
             <li>
-              Fixed rules keep it safe and fair: every green lasts at least 5 seconds, a waiting road
-              gets its turn after 40 seconds at most, vehicles that have waited long are let through,
-              and an ambulance always goes first.
+              Limits keep it safe and fair: every green lasts at least 5 seconds, a waiting road gets
+              its turn after 40 seconds at most, and an ambulance always goes first.
             </li>
             <li>
               A simulation is simpler than a real road: there are no pedestrians, right turns or

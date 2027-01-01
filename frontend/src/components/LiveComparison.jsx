@@ -48,8 +48,8 @@ export default function LiveComparison() {
     if (status !== 'stopped') start(changes);
   };
 
-  const { fixed, ai } = state?.results ?? {};
-  const lower = fixed?.avg_wait ? reduction(fixed.avg_wait, ai.avg_wait) : 0;
+  const { fixed, adaptive } = state?.results ?? {};
+  const lower = fixed?.avg_wait ? reduction(fixed.avg_wait, adaptive.avg_wait) : 0;
   const waiting = starting && status !== 'running';
 
   return (
@@ -110,7 +110,7 @@ export default function LiveComparison() {
               <tr>
                 <td>{clock(time)} of {clock(RUN_LENGTH)}</td>
                 <th scope="col"><span className="key fixed" />Fixed timer</th>
-                <th scope="col"><span className="key ai" />AI signal</th>
+                <th scope="col"><span className="key adaptive" />Smart signal</th>
               </tr>
             </thead>
             <tbody>
@@ -118,7 +118,7 @@ export default function LiveComparison() {
                 <tr key={key}>
                   <th scope="row">{name}</th>
                   <td>{fixed && time > 0 ? format(fixed[key]) : '–'}</td>
-                  <td>{ai && time > 0 ? format(ai[key]) : '–'}</td>
+                  <td>{adaptive && time > 0 ? format(adaptive[key]) : '–'}</td>
                 </tr>
               ))}
             </tbody>
@@ -163,7 +163,7 @@ const WaitChart = memo(function WaitChart({ history }) {
             itemStyle={{ color: '#283618' }}
           />
           <Line dataKey="fixed" name="Fixed timer" stroke="#e76f51" {...LINE} />
-          <Line dataKey="ai" name="AI signal" stroke="#2a78d6" {...LINE} />
+          <Line dataKey="adaptive" name="Smart signal" stroke="#2a78d6" {...LINE} />
         </LineChart>
       </ResponsiveContainer>
     </figure>
